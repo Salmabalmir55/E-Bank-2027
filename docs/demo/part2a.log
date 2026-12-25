@@ -1,0 +1,5 @@
+=== N1. Arret du consommateur de notifications (notification-service) ===
+PID du service sur le port 8069: 13524
+Op‚ration r‚ussieÿ: le processus de PID 13524 (processus enfant de PID 4320) a ‚t‚
+arrˆt‚.
+port 8069 libre: notification-service arrete

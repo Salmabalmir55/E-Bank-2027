@@ -1,0 +1,5 @@
+=== K1. Rejeu du meme evenement credit.request.decided ===
+Evenement lu sur le topic (cle|valeur):
+CR-20261225-S33RL2|{"eventId":"ab4974b4-743f-424d-a136-3919ff367914","type":"CREDIT_REQUEST_DECIDED","reference":"CR-20261225-S33RL2","customerId":"3eb8a9a4-a550-45e0-a63b-9f402450ac09","amount":8000.00,"durationMonths":24,"status":"REFUSED","decisionReason":"Capacite de remboursement insuffisante","occurredAt":"2026-12-25T23:23:25.061128500Z"}
+Republication du MEME evenement (meme eventId), 2 fois...
+(2 republications effectuees)

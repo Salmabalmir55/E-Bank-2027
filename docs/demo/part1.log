@@ -1,0 +1,157 @@
+=== T1. Liaison du compte Telegram (depuis une session Angular authentifiee) ===
+
+### client1 genere un code de liaison
+HTTP 200
+{
+  "code": "8ZXP6FMF",
+  "expiresAt": "2026-12-25T23:33:06.456075300Z"
+}
+
+### Ouverture de la session MCP (cle de service du bot)
+HTTP 200
+
+### MCP linkTelegramAccount(code, chatId)
+HTTP 200
+{
+  "ok": true,
+  "message": "Compte Telegram lie a votre identite E-Bank.",
+  "data": null
+}
+
+=== T2. Echange Telegram interrompu avant confirmation ===
+
+### MCP prepareCreditRequest(15000, 36 mois) - AUCUNE demande creee
+HTTP 200
+{
+  "ok": true,
+  "message": "Demande preparee, en attente de confirmation explicite du client.",
+  "data": "4cd789c3-298f-42ab-874c-356b87dbab1e"
+}
+
+### Le client abandonne: MCP cancelCreditRequest
+HTTP 200
+{
+  "ok": true,
+  "message": "Demande annulee.",
+  "data": null
+}
+
+### Nombre de demandes de client1 avant / apres l'echange interrompu
+avant = 1, apres = 1  ->  OK, rien n'a ete cree
+
+=== T3. Depot par Telegram avec confirmation explicite ===
+
+### 1) prepareCreditRequest(8000, 24 mois): recapitulatif au client, attente du 'oui'
+HTTP 200
+{
+  "ok": true,
+  "message": "Demande preparee, en attente de confirmation explicite du client.",
+  "data": "246a50d3-5cea-441a-9dcd-08212fd81c03"
+}
+
+### 2) Le client repond 'oui' -> MCP confirmCreditRequest
+HTTP 200
+{
+  "ok": true,
+  "message": "Demande enregistree.",
+  "data": "CR-20261225-S33RL2"
+}
+
+=== T4. Les deux demandes du meme compte client ===
+
+### client1 - GET /credits/mine (via la gateway)
+HTTP 200
+[
+  {
+    "reference": "CR-20261225-S33RL2",
+    "amount": 8000.0,
+    "durationMonths": 24,
+    "status": "PENDING",
+    "channel": "TELEGRAM"
+  },
+  {
+    "reference": "CR-20261225-5KQWCY",
+    "amount": 25000.0,
+    "durationMonths": 60,
+    "status": "PENDING",
+    "channel": "ANGULAR"
+  }
+]
+
+### Extension - MCP myCreditRequests (suivi depuis Telegram)
+HTTP 200
+{
+  "message": "ok",
+  "requests": [
+    {
+      "reference": "CR-20261225-S33RL2",
+      "status": "PENDING"
+    },
+    {
+      "reference": "CR-20261225-5KQWCY",
+      "status": "PENDING"
+    }
+  ]
+}
+
+=== S1. Vue conseiller et tableau de bord (avant decision) ===
+
+### conseiller1 - GET /credits
+HTTP 200
+[
+  {
+    "reference": "CR-20261225-S33RL2",
+    "customerId": "3eb8a9a4-a550-45e0-a63b-9f402450ac09",
+    "amount": 8000.0,
+    "status": "PENDING",
+    "channel": "TELEGRAM"
+  },
+  {
+    "reference": "CR-20261225-5KQWCY",
+    "customerId": "3eb8a9a4-a550-45e0-a63b-9f402450ac09",
+    "amount": 25000.0,
+    "status": "PENDING",
+    "channel": "ANGULAR"
+  }
+]
+
+### conseiller1 - GET /credits/dashboard
+HTTP 200
+{
+  "from": null,
+  "to": null,
+  "total": 2,
+  "pending": 2,
+  "accepted": 0,
+  "refused": 0,
+  "averageDecisionDelayHours": null
+}
+
+=== C. Droits et isolation (cote serveur) ===
+
+### Sans jeton: GET /credits/mine
+HTTP 401  (attendu 401)  ->  OK
+
+### client2 lit la demande de client1: GET /credits/CR-20261225-5KQWCY
+HTTP 403  (attendu (403, 404))  ->  OK
+
+### client1 consulte le tableau de bord
+HTTP 403  (attendu 403)  ->  OK
+
+### client1 liste toutes les demandes
+HTTP 403  (attendu 403)  ->  OK
+
+### client1 tente une decision
+HTTP 403  (attendu 403)  ->  OK
+
+### conseiller1 tente de deposer une demande
+HTTP 403  (attendu 403)  ->  OK
+
+### conseiller1 decide SANS motif
+HTTP 400  (attendu 400)  ->  OK
+
+### Serveur MCP sans cle de service valide
+HTTP 401 (attendu 401/403)
+
+### Serveur MCP sans en-tete X-Service-Key
+HTTP 401 (attendu 401/403)

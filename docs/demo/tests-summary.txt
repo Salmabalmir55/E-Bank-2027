@@ -1,0 +1,14 @@
+== credit-service
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.creditservice.CreditDecisionTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.creditservice.CreditEventsTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.creditservice.CreditRequestServiceTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.creditservice.CreditSecurityTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.creditservice.DashboardTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.creditservice.telegram.CreditMcpToolsTest
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.creditservice.telegram.TelegramServiceTest
+== notification-service
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.notificationservice.NotificationSecurityTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.notificationservice.NotificationServiceTest
+== ebank-bot
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.ebankbot.agents.EbankAIAgentPromptTest
+Tests run: 16, Failures: 0, Errors: 0, Skipped: 0 - in net.balmir.ebankbot.credit.CreditDialogTest

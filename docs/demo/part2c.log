@@ -1,0 +1,14 @@
+=== N3. Redemarrage du consommateur: la notification manquee est livree ===
+
+### client1 - GET /notifications/mine
+HTTP 200
+[
+  {
+    "id": 1,
+    "reference": "CR-20261225-S33RL2",
+    "decision": "REFUSED",
+    "message": "Votre demande de crédit CR-20261225-S33RL2 a été refusée. Motif : Capacite de remboursement insuffisante",
+    "createdAt": "2026-12-25T23:23:25.061129Z",
+    "read": false
+  }
+]

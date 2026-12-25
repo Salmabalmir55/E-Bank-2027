@@ -6,6 +6,9 @@ notifications idempotentes, authentification Keycloak / OIDC.
 
 Schémas détaillés (parcours, droits, événements) : [docs/architecture.md](docs/architecture.md).
 
+Rapport complet avec captures et démonstrations : [docs/rapport/Rapport-E-Bank.pdf](docs/rapport/Rapport-E-Bank.pdf)
+(version Word : `Rapport-E-Bank.docx`). Scripts et journaux de la démo : [docs/demo](docs/demo).
+
 ## Architecture en bref
 
 | Service | Port | Rôle |

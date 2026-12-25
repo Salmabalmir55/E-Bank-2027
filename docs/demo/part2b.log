@@ -1,0 +1,52 @@
+=== N2. Le conseiller traite la demande Telegram pendant que le consommateur est arrete ===
+
+### conseiller1 - POST /credits/CR-20261225-S33RL2/decision
+HTTP 200
+{
+  "reference": "CR-20261225-S33RL2",
+  "status": "REFUSED",
+  "decisionReason": "Capacite de remboursement insuffisante",
+  "decidedAt": "2026-12-25T23:23:25.061128500Z"
+}
+
+### Tentative de modifier la decision deja prise
+HTTP 409
+{
+  "detail": "La demande CR-20261225-S33RL2 a deja ete traitee",
+  "instance": "/credits/CR-20261225-S33RL2/decision",
+  "status": 409,
+  "title": "Conflict"
+}
+
+### client1 - statut dans l'espace client
+HTTP 200
+[
+  {
+    "reference": "CR-20261225-S33RL2",
+    "status": "REFUSED",
+    "decisionReason": "Capacite de remboursement insuffisante",
+    "channel": "TELEGRAM"
+  },
+  {
+    "reference": "CR-20261225-5KQWCY",
+    "status": "PENDING",
+    "decisionReason": null,
+    "channel": "ANGULAR"
+  }
+]
+
+### Tableau de bord apres la decision (les deux canaux alimentent les memes indicateurs)
+HTTP 200
+{
+  "from": null,
+  "to": null,
+  "total": 2,
+  "pending": 1,
+  "accepted": 0,
+  "refused": 1,
+  "averageDecisionDelayHours": 0.005013333333333333
+}
+
+### client1 - notifications pendant l'arret du service
+HTTP 500
+service indisponible (notification-service arrete)
