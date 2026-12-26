@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="1 - Services (sans le bot)" type="CompoundRunConfigurationType">
+    <toRun type="MavenRunConfiguration" name="discovery-service" />
+    <toRun type="MavenRunConfiguration" name="customer-service" />
+    <toRun type="MavenRunConfiguration" name="ebank-service" />
+    <toRun type="MavenRunConfiguration" name="credit-service" />
+    <toRun type="MavenRunConfiguration" name="notification-service" />
+    <toRun type="MavenRunConfiguration" name="gateway-service" />
+    <method v="2" />
+  </configuration>
+</component>
