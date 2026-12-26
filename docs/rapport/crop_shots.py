@@ -14,6 +14,12 @@ for f in glob.glob("../screenshots/demo/*.png"):
         h = 790
     elif name.startswith("D3"):  # liste des comptes: les premieres lignes suffisent
         h = 440
+    elif name.startswith("E2"):
+        h = 530
+    elif name.startswith("E3"):
+        h = 560
+    elif name.startswith("E8"):
+        h = 520
     elif name.startswith("D2"):
         h = im.height
     im.crop((0, 0, im.width, h)).save(os.path.join("shots-cropped", os.path.basename(f)))

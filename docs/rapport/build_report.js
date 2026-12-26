@@ -13,7 +13,7 @@ const NAVY = "1F3A5F", BLUE = "2E75B6", GREYBG = "F3F4F6";
 const W = 9412; // largeur utile A4 (DXA), marges 2,2 cm
 
 // Numerotation des figures: ordre d'apparition, verifie a la construction.
-const FIG_ORDER = ["ARCH", "D1", "D3", "D4", "D5", "D2", "PARC", "A0", "A1", "A2", "A3", "C1", "C2", "C3", "C4", "B1", "B2", "B3"];
+const FIG_ORDER = ["ARCH", "E7", "D1", "E8", "D3", "D4", "D5", "D2", "PARC", "E1", "E2", "E3", "A0", "A1", "A2", "A3", "C1", "C2", "C3", "C4", "B1", "B2", "B3", "E4", "E5", "E9", "E6"];
 const F = (k) => { const i = FIG_ORDER.indexOf(k); if (i < 0) throw new Error("figure inconnue " + k); return "figure " + (i + 1); };
 let figCount = 0, tabN = 0;
 
@@ -150,6 +150,8 @@ add(h1("2. Architecture globale"),
     ["Keycloak", "8180", "Realm ebank, rôles CLIENT et ADVISOR"],
     ["PostgreSQL / Kafka", "5432 / 9092", "Bases credit_db, notification_db, keycloak_db / topics Kafka (mode KRaft)"],
   ], "Composants et ports"),
+  para("La capture ci-dessous montre les trois conteneurs de l'infrastructure : Keycloak, PostgreSQL et Kafka (mode KRaft, sans ZooKeeper). Les services Java et le front Angular s'exécutent hors de Docker."),
+  ...shot("E7", "E7-infrastructure-docker.png", "Conteneurs Docker de l'infrastructure", 520),
   para("Choix techniques communs : Java 21 ; Spring Boot 4.1.1, Spring Cloud 2025.1.3 et Spring AI 2.0.1 pour les services du socle et du crédit ; Spring Boot 3.5.10 et Spring AI 1.1.2 pour ebank-bot ; Angular 21 avec Bootstrap 5 côté front. L'infrastructure du module de crédit (PostgreSQL, Kafka, Keycloak) démarre avec un seul fichier docker-compose.yml, et le realm Keycloak est importé par un script idempotent (infra/keycloak)."));
 
 // 3 -----------------------------------------------------------------
@@ -185,6 +187,8 @@ add(h1("4. Chatbot et protocole MCP"),
   bullet([{ t: "API HTTP : ", bold: true }, "GET /chat?query=... renvoie la réponse complète, GET /chatStream?query=... la renvoie en flux. Ces routes exigent un jeton Keycloak avec le rôle ADVISOR. Le front Angular utilise le flux, via la passerelle, en envoyant le jeton."]),
   bullet([{ t: "Telegram : ", bold: true }, "le bot lit le texte des messages et peut aussi recevoir des photos, transmises au modèle comme médias avec leur légende. Son nom vient de la propriété telegram.username. Le message passe d'abord par le dialogue de crédit ; s'il ne s'agit pas d'une commande de crédit, il n'est confié à l'agent IA que si l'identifiant du chat figure dans une liste blanche (section 10.1)."]),
   bullet([{ t: "Discord : ", bold: true }, "le message d'un utilisateur de la liste blanche est transmis à l'agent IA et la réponse est renvoyée dans le même salon ; les autres reçoivent un refus. Les deux bots s'activent par configuration (telegram.enabled, discord.enabled)."]),
+  para("Le chat web du bot expose deux points d'entrée, /chat (réponse complète) et /chatStream (flux), documentés par OpenAPI. Ils sont réservés au rôle ADVISOR."),
+  ...shot("E8", "E8-swagger-ebank-bot.png", "Documentation OpenAPI de ebank-bot", 540),
   h2("4.5 Dialogue de crédit déterministe"),
   para("Le dépôt de crédit ne passe jamais par le modèle de langage. La classe CreditDialog est une machine à états qui comprend les commandes /lier, /credit (ou /demande), /mes_demandes (ou /suivi) et /annuler. Elle recueille le montant et la durée, présente le récapitulatif et n'appelle l'outil de confirmation qu'après un « oui » explicite. Ce choix garantit que le modèle ne peut pas créer de demande de lui-même, même s'il est induit en erreur par un message."));
 
@@ -254,6 +258,10 @@ add(h1("7. Sécurité"),
   ], "Droits appliqués côté serveur"),
   para("La protection a été étendue au socle. customer-service, ebank-service et ebank-bot sont aussi des serveurs de ressources OAuth 2.0 : leurs API REST et le chat web exigent un jeton Keycloak de conseiller (ADVISOR), et leurs serveurs MCP exigent la clé de service (en-tête X-Service-Key). Le chatbot présente cette clé à ses trois serveurs MCP, et ebank-service la présente à customer-service pour enrichir un compte avec son client. La passerelle ne valide pas les jetons elle-même : elle les transmet, et chaque service les vérifie."),
   note("Périmètre de la protection", "Un client (CLIENT) n'a pas accès aux comptes ni au chat : rien ne relie encore un utilisateur Keycloak à un identifiant de client du socle, donc l'API ne peut pas lui montrer « ses » comptes. La console H2 d'ebank-service a été désactivée."),
+  para("Les captures suivantes montrent la configuration du realm dans la console d'administration Keycloak : le client public ebank-front (Angular, PKCE), les deux rôles métier et les trois comptes de démonstration."),
+  ...shot("E1", "E1-keycloak-clients.png", "Console Keycloak : clients du realm ebank", 540),
+  ...shot("E2", "E2-keycloak-roles.png", "Console Keycloak : rôles CLIENT et ADVISOR", 540),
+  ...shot("E3", "E3-keycloak-users.png", "Console Keycloak : comptes de démonstration", 540),
   spacer());
 
 // 8 -----------------------------------------------------------------
@@ -436,7 +444,10 @@ add(h2("8.11 Persistance et outbox Kafka"),
     " id |     event_key      | attempts | envoye",
     "  2 | CR-20261226-WXT4HJ |        3 | t",
     "  1 | CR-20261226-YZG98L |        1 | t",
-  ]));
+  ]),
+  para("Les deux captures suivantes montrent l'état réel à la fin des essais : les topics Kafka et un événement publié avec la référence comme clé, puis la table outbox (la demande CR-20261226-WXT4HJ a demandé trois tentatives, les autres une seule) et les notifications enregistrées par notification-service."),
+  ...shot("E4", "E4-kafka-topics-evenements.png", "Topics Kafka et événement credit.request.decided", 560),
+  ...shot("E5", "E5-outbox-postgres.png", "Table outbox et notifications dans PostgreSQL", 540));
 
 add(h2("8.12 Essai réel avec Telegram"),
   para("Le bot a ensuite été lancé avec son vrai jeton, depuis l'environnement de développement (IntelliJ), et utilisé depuis un téléphone. Les constats ci-dessous viennent des réponses du serveur et ont été relevés après les échanges."),
@@ -455,11 +466,13 @@ add(h2("8.12 Essai réel avec Telegram"),
     "CR-20261226-9ZK8WV   ACCEPTED   Votre demande de credit CR-20261226-9ZK8WV a ete acceptee. Motif : ...",
   ]),
   bullet([{ t: "Discord. ", bold: true }, "Le premier message d'un conseiller non autorisé est refusé avec son identifiant Discord ; après ajout à la liste blanche, la question « liste des clients » obtient le tableau des trois clients (Acil, Celia, Tasnim) issu des outils MCP. Un premier essai avait reçu une salutation générique : le bot ne demandait pas l'intent MESSAGE_CONTENT à Discord et recevait des messages vides. La propriété discord.gateway-intents corrige cela (l'option doit aussi être activée dans le portail développeur)."]),
+  ...shot("E9", "E9-discord-liste-clients.png", "Réponse du bot sur Discord à « liste des clients »", 520),
   para("Ces essais n'ont pas été filmés et le rapport ne reproduit pas les conversations : seules les traces côté serveur et la réponse de Discord sont décrites."));
 
 // 9 -----------------------------------------------------------------
 add(h1("9. Tests automatisés"),
   para("Tous les modules ont été testés avec Maven : 90 tests, aucun échec ni erreur. Les modules discovery-service et gateway-service n'ont que le test de chargement de contexte, qui passe."),
+  ...shot("E6", "E6-tests-par-module.png", "Résultat des tests Maven par module (rapports Surefire)", 500),
   ...table([3000, 4712, 1700], ["Module", "Classes de test", "Tests"], [
     ["credit-service", "CreditDecisionTest, CreditEventsTest (dont panne de Kafka et reprise de l'outbox), CreditRequestServiceTest, CreditSecurityTest, DashboardTest, CreditMcpToolsTest, TelegramServiceTest", "44 réussis"],
     ["customer-service", "CustomerSecurityTest (accès refusé sans jeton, clé de service, rôles), chargement du contexte", "6 réussis"],
