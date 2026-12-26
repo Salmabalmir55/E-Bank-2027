@@ -112,6 +112,11 @@ Discord : `DISCORD_ENABLED=true` + `DISCORD_TOKEN`. Autres variables : `AI_MODEL
 Chat HTTP (jeton conseiller requis) : `GET http://localhost:9999/EBANK-BOT/chat?query=Bonjour`
 Nom du bot Telegram : `TELEGRAM_USERNAME` (par défaut `Ebank50bot`).
 
+Chat libre sur Telegram et Discord : refusé par défaut. Pour l'autoriser, listez les identifiants
+(séparés par des virgules) dans `ebank.chat.telegram.allowed-chat-ids` et
+`ebank.chat.discord.allowed-user-ids` (par exemple dans `application-secrets.properties`).
+Le message de refus indique l'identifiant à ajouter.
+
 ### Tests
 
 ```powershell

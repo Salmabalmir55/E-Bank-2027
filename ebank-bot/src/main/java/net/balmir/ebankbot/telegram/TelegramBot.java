@@ -8,6 +8,7 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.content.Media;
 import org.springframework.beans.factory.annotation.Value;
+import net.balmir.ebankbot.security.ChatAccessPolicy;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Component;
@@ -37,8 +38,10 @@ public class TelegramBot extends TelegramLongPollingBot {
     private String botUsername;
     private EbankAIAgent aiAgent;
     private final CreditDialog creditDialog;
+    private final ChatAccessPolicy access;
 
-    public TelegramBot(EbankAIAgent aiAgent, CreditDialog creditDialog) {
+    public TelegramBot(EbankAIAgent aiAgent, CreditDialog creditDialog, ChatAccessPolicy access) {
+        this.access = access;
         this.aiAgent = aiAgent;
         this.creditDialog = creditDialog;
     }
@@ -88,6 +91,10 @@ public class TelegramBot extends TelegramLongPollingBot {
                     sendTextMessage(chatId, creditReply.get());
                     return;
                 }
+            }
+            if (!access.telegramAllowed(chatId)) {
+                sendTextMessage(chatId, access.telegramDenied(chatId));
+                return;
             }
             String query = messageText!=null?messageText:caption;
             UserMessage userMessage = UserMessage.builder()
