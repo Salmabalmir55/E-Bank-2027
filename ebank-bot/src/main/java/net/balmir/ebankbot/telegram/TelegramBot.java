@@ -31,6 +31,7 @@ import java.util.List;
 
 @Component
 @ConditionalOnProperty(name = "telegram.enabled", havingValue = "true")
+@lombok.extern.slf4j.Slf4j
 public class TelegramBot extends TelegramLongPollingBot {
     @Value("${telegram.token}")
     private String telegramBotToken;
@@ -45,13 +46,35 @@ public class TelegramBot extends TelegramLongPollingBot {
         this.aiAgent = aiAgent;
         this.creditDialog = creditDialog;
     }
+    /**
+     * Enregistre le bot aupres de Telegram. Une coupure reseau ne doit pas empecher le reste de
+     * l'application (chat web, Discord) de demarrer: on reessaie toutes les 30 secondes en arriere-plan.
+     */
     @PostConstruct
     public void registerTelegramBot(){
+        if (!tryRegister()) {
+            var retry = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "telegram-register-retry");
+                t.setDaemon(true);
+                return t;
+            });
+            retry.scheduleWithFixedDelay(() -> {
+                if (tryRegister()) {
+                    retry.shutdown();
+                }
+            }, 30, 30, java.util.concurrent.TimeUnit.SECONDS);
+        }
+    }
+
+    private boolean tryRegister() {
         try {
             TelegramBotsApi api = new TelegramBotsApi(DefaultBotSession.class);
             api.registerBot(this);
-        } catch (TelegramApiException e) {
-            throw new RuntimeException(e);
+            log.info("Bot Telegram enregistre");
+            return true;
+        } catch (Exception e) {
+            log.warn("Telegram injoignable ({}), nouvelle tentative dans 30 s", e.toString());
+            return false;
         }
     }
 
