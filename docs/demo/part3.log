@@ -1,0 +1,116 @@
+=== G1. Routes dynamiques de la passerelle (Eureka) ===
+
+### GET /CUSTOMER-SERVICE/customers
+HTTP 200
+[
+  {
+    "id": 1,
+    "name": "Acil",
+    "email": "Acil@gmail.com"
+  },
+  {
+    "id": 2,
+    "name": "Celia",
+    "email": "Celia@gmail.com"
+  },
+  {
+    "id": 3,
+    "name": "Tasnim",
+    "email": "Tasnim@gmail.com"
+  }
+]
+
+### GET /EBANK-SERVICE/accounts (18 comptes, 3 premiers affiches)
+HTTP 200
+[
+  {
+    "id": "7be1a3f1-7cf0-4118-98a9-b4e4428d6f05",
+    "type": "SAVING-ACCOUNT",
+    "balance": 11955.167692142251,
+    "customerId": 1
+  },
+  {
+    "id": "8dd941e5-64fb-41dc-a3c1-b4eb038f6916",
+    "type": "SAVING-ACCOUNT",
+    "balance": 57922.801726365156,
+    "customerId": 1
+  },
+  {
+    "id": "1c46ce43-f061-4ec8-826a-d2538e01a9b1",
+    "type": "CURRENT-ACCOUNT",
+    "balance": 18809.829245228415,
+    "customerId": 1
+  }
+]
+
+### GET /EBANK-SERVICE/accounts/{id} : le compte est enrichi avec le client (appel Feign)
+HTTP 200
+{
+  "id": "7be1a3f1-7cf0-4118-98a9-b4e4428d6f05",
+  "balance": 11955.167692142251,
+  "customer": {
+    "id": 1,
+    "name": "Acil",
+    "email": "Acil@gmail.com"
+  }
+}
+
+=== M1. Outils MCP exposes aux modeles (appeles par ebank-bot) ===
+
+### customer-service (http://localhost:8066/mcp)  session MCP: HTTP 200
+[
+  "findById",
+  "getAllCustomers",
+  "saveCustomer"
+]
+
+### ebank-service (http://localhost:8067/mcp)  session MCP: HTTP 200
+[
+  "getAllBankAccounts",
+  "getBankAccountById",
+  "save"
+]
+
+### credit-service (http://localhost:8068/mcp)  session MCP: HTTP 200
+[
+  "cancelCreditRequest",
+  "confirmCreditRequest",
+  "linkTelegramAccount",
+  "myCreditRequests",
+  "prepareCreditRequest"
+]
+
+### Appel d'outil comme le ferait le chatbot : customer-service / getAllCustomers
+HTTP 200
+[
+  {
+    "id": 1,
+    "name": "Acil",
+    "email": "Acil@gmail.com"
+  },
+  {
+    "id": 2,
+    "name": "Celia",
+    "email": "Celia@gmail.com"
+  },
+  {
+    "id": 3,
+    "name": "Tasnim",
+    "email": "Tasnim@gmail.com"
+  }
+]
+
+### ebank-service / getBankAccountById(7be1a3f1)...
+HTTP 200
+{
+  "id": "7be1a3f1-7cf0-4118-98a9-b4e4428d6f05",
+  "createdAt": "2026-12-26T11:53:45.845Z",
+  "balance": 11955.167692142251,
+  "type": "SAVING-ACCOUNT",
+  "customerId": 1,
+  "customer": {
+    "id": 1,
+    "name": "Acil",
+    "email": "Acil@gmail.com"
+  }
+}

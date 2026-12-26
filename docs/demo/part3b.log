@@ -1,0 +1,6 @@
+=== R1. Resilience : customer-service arrete (circuit breaker Resilience4j) ===
+customer-service arrete (port 8066 libre)
+
+### GET /EBANK-SERVICE/accounts/7be1a3f1-7cf0-4118-98a9-b4e4428d6f05
+HTTP200 {"id": "7be1a3f1-7cf0-4118-98a9-b4e4428d6f05", "balance": 11955.167692142251, "customer": {"id": 1, "name": "No Available", "email": "No Available"}}
+HTTP200 {"id": "7be1a3f1-7cf0-4118-98a9-b4e4428d6f05", "balance": 11955.167692142251, "customer": {"id": 1, "name": "No Available", "email": "No Available"}}

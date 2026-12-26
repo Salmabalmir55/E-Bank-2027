@@ -46,7 +46,8 @@ def call(method, url, tok=None, body=None):
 class Mcp:
     """Client MCP minimal (streamable HTTP) comme le fait ebank-bot."""
 
-    def __init__(self, key=SERVICE_KEY):
+    def __init__(self, key=SERVICE_KEY, url=MCP):
+        self.url = url
         self.key = key
         self.sid = None
         self.n = 0
@@ -57,7 +58,7 @@ class Mcp:
             headers["X-Service-Key"] = self.key
         if self.sid:
             headers["Mcp-Session-Id"] = self.sid
-        req = urllib.request.Request(MCP, json.dumps(payload).encode(), headers, method="POST")
+        req = urllib.request.Request(self.url, json.dumps(payload).encode(), headers, method="POST")
         try:
             with urllib.request.urlopen(req) as r:
                 self.sid = r.headers.get("Mcp-Session-Id", self.sid)
@@ -85,6 +86,11 @@ class Mcp:
             return code
         self._post({"jsonrpc": "2.0", "method": "notifications/initialized"})
         return code
+
+    def tools(self):
+        self.n += 1
+        code, text = self._post({"jsonrpc": "2.0", "id": self.n, "method": "tools/list", "params": {}})
+        return [t["name"] for t in self._json(text)["result"]["tools"]] if code == 200 else code
 
     def tool(self, name, **args):
         self.n += 1

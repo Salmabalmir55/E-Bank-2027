@@ -1,4 +1,4 @@
-// Genere docs/rapport/Rapport-E-Bank.docx (rapport de projet avec captures et demonstrations).
+// Genere docs/rapport/Rapport-E-Bank.docx : rapport complet du projet (backend, chatbot MCP, front Angular, credit).
 const fs = require("fs");
 const path = require("path");
 const {
@@ -7,12 +7,15 @@ const {
   VerticalAlign,
 } = require("docx");
 
-const ROOT = path.resolve(__dirname, "..");
 const SHOTS = path.join(__dirname, "shots-cropped");
 const DIAG = path.join(__dirname, "diagrams");
-const NAVY = "1F3A5F", BLUE = "2E75B6", GREYBG = "F3F4F6", HEAD = "DCE6F2";
-const W = 9412; // largeur utile A4 (DXA) avec marges de 2,2 cm
-let figN = 0, tabN = 0;
+const NAVY = "1F3A5F", BLUE = "2E75B6", GREYBG = "F3F4F6";
+const W = 9412; // largeur utile A4 (DXA), marges 2,2 cm
+
+// Numerotation des figures: ordre d'apparition, verifie a la construction.
+const FIG_ORDER = ["ARCH", "D1", "D3", "D4", "D2", "PARC", "A0", "A1", "A2", "A3", "C1", "C2", "C3", "C4", "B1", "B2", "B3"];
+const F = (k) => { const i = FIG_ORDER.indexOf(k); if (i < 0) throw new Error("figure inconnue " + k); return "figure " + (i + 1); };
+let figCount = 0, tabN = 0;
 
 // ------------------------------------------------------------------ helpers
 const run = (text, o = {}) => new TextRun({ text, font: "Calibri", size: 22, ...o });
@@ -20,32 +23,29 @@ const para = (text, o = {}) => new Paragraph({
   spacing: { after: 120, line: 276 }, alignment: AlignmentType.JUSTIFIED,
   ...o, children: Array.isArray(text) ? text : [run(text)],
 });
-const rich = (parts) => para(parts.map(p => typeof p === "string" ? run(p) : run(p.t, p)));
 const h1 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: t })] });
 const h2 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text: t })] });
+const label = (t) => para([run(t, { bold: true, color: NAVY })], { alignment: AlignmentType.LEFT, keepNext: true });
 const bullet = (parts) => new Paragraph({
   numbering: { reference: "bullets", level: 0 }, spacing: { after: 60, line: 264 },
   children: (Array.isArray(parts) ? parts : [parts]).map(p => typeof p === "string" ? run(p) : run(p.t, p)),
 });
-
-function pngSize(file) {
-  const b = fs.readFileSync(file);
-  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
-}
-function figure(file, caption, widthPx = 560) {
+function pngSize(file) { const b = fs.readFileSync(file); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; }
+function figure(key, file, caption, widthPx) {
+  if (FIG_ORDER[figCount] !== key) throw new Error(`ordre des figures: attendu ${FIG_ORDER[figCount]}, recu ${key}`);
+  figCount += 1;
   const { w, h } = pngSize(file);
-  figN += 1;
   return [
-    new Paragraph({
-      alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 60 },
-      children: [new ImageRun({ type: "png", data: fs.readFileSync(file), transformation: { width: widthPx, height: Math.round(widthPx * h / w) },
-        altText: { title: caption, description: caption, name: path.basename(file) } })],
-    }),
+    new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 60 },
+      children: [new ImageRun({ type: "png", data: fs.readFileSync(file),
+        transformation: { width: widthPx, height: Math.round(widthPx * h / w) },
+        altText: { title: caption, description: caption, name: path.basename(file) } })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 },
-      children: [run(`Figure ${figN} : ${caption}`, { italics: true, size: 19, color: "444444" })] }),
+      children: [run(`Figure ${figCount} : ${caption}`, { italics: true, size: 19, color: "444444" })] }),
   ];
 }
-const shot = (name, caption, widthPx = 520) => figure(path.join(SHOTS, name), caption, widthPx);
+const diag = (key, name, caption, w = 600) => figure(key, path.join(DIAG, name), caption, w);
+const shot = (key, name, caption, w = 580) => figure(key, path.join(SHOTS, name), caption, w);
 
 const border = { style: BorderStyle.SINGLE, size: 4, color: "B8C4D6" };
 const borders = { top: border, bottom: border, left: border, right: border };
@@ -61,11 +61,9 @@ function table(cols, header, rows, caption) {
   const out = [];
   if (caption) { tabN += 1; out.push(new Paragraph({ keepNext: true, spacing: { before: 120, after: 80 },
     children: [run(`Tableau ${tabN} : ${caption}`, { italics: true, size: 19, color: "444444" })] })); }
-  out.push(new Table({
-    width: { size: total, type: WidthType.DXA }, columnWidths: cols,
+  out.push(new Table({ width: { size: total, type: WidthType.DXA }, columnWidths: cols,
     rows: [new TableRow({ tableHeader: true, children: header.map((t, i) => cell(t, i, true)) }),
-      ...rows.map((r, ri) => new TableRow({ cantSplit: true, children: r.map((t, i) => cell(t, i, false, ri < rows.length - 1)) }))],
-  }));
+      ...rows.map((r, ri) => new TableRow({ cantSplit: true, children: r.map((t, i) => cell(t, i, false, ri < rows.length - 1)) }))] }));
   out.push(new Paragraph({ spacing: { after: 160 }, children: [] }));
   return out;
 }
@@ -94,15 +92,15 @@ const spacer = () => new Paragraph({ spacing: { after: 160 }, children: [] });
 // ------------------------------------------------------------------ couverture
 const cover = [
   new Paragraph({ spacing: { before: 2400, after: 200 }, children: [run("PROJET E-BANK", { size: 28, bold: true, color: BLUE, characterSpacing: 60 })] }),
-  new Paragraph({ spacing: { after: 160 }, children: [run("Demande de crédit sécurisée", { size: 64, bold: true, color: NAVY })] }),
+  new Paragraph({ spacing: { after: 160 }, children: [run("Plateforme bancaire en micro-services", { size: 60, bold: true, color: NAVY })] }),
   new Paragraph({ spacing: { after: 600 }, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: BLUE, space: 8 } },
-    children: [run("Angular, Telegram via MCP, Spring Cloud, Kafka et Keycloak", { size: 28, color: "444444" })] }),
-  new Paragraph({ spacing: { after: 80 }, children: [run("Rapport de projet", { size: 28, bold: true })] }),
+    children: [run("Du backend Spring Cloud au chatbot MCP et au front Angular, avec la demande de crédit sécurisée", { size: 26, color: "444444" })] }),
+  new Paragraph({ spacing: { after: 80 }, children: [run("Rapport de projet complet", { size: 28, bold: true })] }),
   new Paragraph({ spacing: { after: 80 }, children: [run("Architectures micro-services : Spring Cloud, Spring AI, MCP, Angular", { size: 24 })] }),
-  new Paragraph({ spacing: { after: 1800 }, children: [run("Travail complémentaire encadré par Pr. Mohamed YOUSSFI", { size: 24 })] }),
+  new Paragraph({ spacing: { after: 1800 }, children: [run("Travail encadré par Pr. Mohamed YOUSSFI", { size: 24 })] }),
   new Paragraph({ spacing: { after: 60 }, children: [run("Réalisé par : ", { size: 24, bold: true }), run("Salma BALMIR", { size: 24 })] }),
   new Paragraph({ spacing: { after: 60 }, children: [run("Dépôt du projet : ", { size: 24, bold: true }), run("github.com/Salmabalmir55/E-Bank-2027", { size: 24 })] }),
-  new Paragraph({ spacing: { after: 60 }, children: [run("Date : ", { size: 24, bold: true }), run("25 décembre 2026", { size: 24 })] }),
+  new Paragraph({ spacing: { after: 60 }, children: [run("Date : ", { size: 24, bold: true }), run("26 décembre 2026", { size: 24 })] }),
 ];
 
 // ------------------------------------------------------------------ corps
@@ -115,8 +113,15 @@ add(new Paragraph({ children: [run("Table des matières", { size: 36, bold: true
 
 // 1 -----------------------------------------------------------------
 add(h1("1. Contexte et objectifs"),
-  para("L'application E-Bank est un ensemble de micro-services Spring Cloud (clients, comptes, passerelle, annuaire Eureka) accompagnés d'un chatbot basé sur Spring AI et le protocole MCP, et d'un front Angular. Le travail complémentaire demandé consiste à ajouter un parcours sécurisé de demande de crédit, du dépôt par le client jusqu'à la décision du conseiller."),
-  para("Le sujet impose deux modes de dépôt qui aboutissent au même micro-service et aux mêmes règles : un formulaire Angular et un dialogue avec le chatbot Telegram, qui transmet la demande par un outil MCP après une confirmation explicite du client. Il demande en plus un tableau de bord pour le conseiller, des événements Apache Kafka, un service de notifications idempotent, une sécurité fondée sur Keycloak (OpenID Connect, OAuth 2.0) et une extension au choix."),
+  para("E-Bank est une plateforme bancaire construite en micro-services. Elle comprend un annuaire de services Eureka, une passerelle API, un service de clients et un service de comptes bancaires, un chatbot qui interroge ces services grâce au protocole MCP (Model Context Protocol) et à un modèle de langage, et une interface Angular. Un travail complémentaire a ajouté un parcours sécurisé de demande de crédit, avec un nouveau micro-service, des événements Kafka, des notifications et une authentification Keycloak."),
+  para("Ce rapport décrit l'ensemble du projet, du backend jusqu'au chat côté front :"),
+  bullet([{ t: "le socle backend ", bold: true }, "(Eureka, passerelle, customer-service, ebank-service) ;"]),
+  bullet([{ t: "le chatbot ebank-bot ", bold: true }, "(Spring AI, MCP, Telegram, Discord, API HTTP) ;"]),
+  bullet([{ t: "le front Angular ", bold: true }, "(comptes, assistant conversationnel, espaces client et conseiller) ;"]),
+  bullet([{ t: "le module de demande de crédit ", bold: true }, "(deux modes de dépôt, tableau de bord, Kafka, notifications, Keycloak) et son extension de suivi par Telegram."]),
+  para("Chaque partie présente son rôle, ses choix techniques et, lorsqu'il a pu être rejoué, un résultat de démonstration. Les limites sont indiquées au chapitre 10."),
+  h2("1.1 Exigences du sujet complémentaire"),
+  para("Le sujet impose deux modes de dépôt de crédit qui aboutissent au même micro-service, un tableau de bord conseiller, des événements Kafka, un service de notifications idempotent, une sécurité fondée sur Keycloak et une extension au choix. Le tableau suivant résume la réalisation."),
   ...table([3300, 6112], ["Exigence du sujet", "Réalisation"], [
     ["Micro-service de demandes de crédit", "credit-service (Spring Boot, base PostgreSQL credit_db), accessible via la passerelle. Référence CR-aaaammjj-XXXXXX, statut « En attente »."],
     ["Décision du conseiller avec motif", "Acceptation ou refus, motif obligatoire, décision définitive (réponse 409 si déjà traitée)."],
@@ -127,81 +132,179 @@ add(h1("1. Contexte et objectifs"),
     ["Notifications idempotentes", "notification-service : un identifiant d'événement unique, un seul message même en cas de rejeu."],
     ["Sécurité Keycloak", "OIDC côté Angular, OAuth 2.0 et Spring Security côté API, droits appliqués côté serveur."],
     ["Extension au choix", "Suivi des demandes via Telegram (outil MCP myCreditRequests)."],
-  ], "Synthèse des exigences et de leur réalisation"));
+  ], "Synthèse des exigences du complément et de leur réalisation"));
 
 // 2 -----------------------------------------------------------------
-add(h1("2. Architecture"),
-  para("La figure 1 présente l'ensemble des composants. Les appels d'Angular passent par la passerelle, qui résout les routes grâce à Eureka. credit-service valide les jetons émis par Keycloak, enregistre les demandes dans sa propre base et publie les événements sur Kafka. notification-service consomme les décisions et stocke les notifications dans une base distincte. Le chatbot ebank-bot appelle credit-service uniquement par le serveur MCP, avec une clé de service."),
-  ...figure(path.join(DIAG, "architecture.png"), "Architecture de la solution", 600),
+add(h1("2. Architecture globale"),
+  para(`La ${F("ARCH")} présente l'ensemble des composants. Les appels d'Angular passent par la passerelle, qui résout ses routes grâce à Eureka. credit-service valide les jetons émis par Keycloak, enregistre les demandes dans sa propre base et publie les événements sur Kafka ; notification-service les consomme et stocke les notifications dans une base distincte. Le chatbot ebank-bot interroge les trois services métier par leur serveur MCP : customer-service, ebank-service et credit-service.`),
+  ...diag("ARCH", "architecture.png", "Architecture de la solution"),
   ...table([2300, 900, 6212], ["Composant", "Port", "Rôle"], [
     ["discovery-service", "8761", "Registre Eureka"],
     ["gateway-service", "9999", "Passerelle API, routes dynamiques /{ID-SERVICE}/..."],
-    ["customer-service", "8066", "Clients (REST et outils MCP)"],
-    ["ebank-service", "8067", "Comptes bancaires (REST et outils MCP)"],
+    ["customer-service", "8066", "Clients (REST et outils MCP), base H2 en mémoire"],
+    ["ebank-service", "8067", "Comptes bancaires (REST et outils MCP), base H2 en mémoire"],
     ["credit-service", "8068", "Demandes de crédit : REST, base propre, Kafka, serveur MCP /mcp"],
     ["notification-service", "8069", "Notifications : consommateur Kafka, base propre, idempotence"],
-    ["ebank-bot", "8058", "Chatbot (Telegram, Discord, Groq) et client MCP"],
-    ["angular-front", "4200", "Interface client et conseiller"],
+    ["ebank-bot", "8058", "Chatbot (API HTTP, Telegram, Discord, Groq) et client MCP"],
+    ["angular-front", "4200", "Interface client et conseiller, assistant conversationnel"],
     ["Keycloak", "8180", "Realm ebank, rôles CLIENT et ADVISOR"],
     ["PostgreSQL / Kafka", "5432 / 9092", "Bases credit_db, notification_db, keycloak_db / topics Kafka (mode KRaft)"],
   ], "Composants et ports"),
-  para("Choix techniques principaux : Java 21 et Spring Boot pour tous les services ; une base par service (PostgreSQL) ; Kafka en mode KRaft sans ZooKeeper ; l'infrastructure démarre avec un seul fichier docker-compose.yml ; le realm Keycloak est importé par un script idempotent (infra/keycloak)."));
+  para("Choix techniques communs : Java 21 ; Spring Boot 4.1.1, Spring Cloud 2025.1.3 et Spring AI 2.0.1 pour les services du socle et du crédit ; Spring Boot 3.5.10 et Spring AI 1.1.2 pour ebank-bot ; Angular 21 avec Bootstrap 5 côté front. L'infrastructure du module de crédit (PostgreSQL, Kafka, Keycloak) démarre avec un seul fichier docker-compose.yml, et le realm Keycloak est importé par un script idempotent (infra/keycloak)."));
 
 // 3 -----------------------------------------------------------------
-add(h1("3. Les deux parcours de dépôt"),
-  para("Les deux canaux utilisent les mêmes validations (montant entre 1 000 et 10 000 000, durée entre 6 et 360 mois) et le même statut initial. L'identité du client n'est jamais saisie : elle provient du jeton Keycloak côté Angular, ou de la liaison du compte Telegram côté chatbot."),
-  ...figure(path.join(DIAG, "parcours.png"), "Les deux parcours de dépôt", 600),
-  h2("3.1 Dépôt depuis Angular"),
+add(h1("3. Backend de base"),
+  h2("3.1 Annuaire de services : discovery-service"),
+  para(`discovery-service est un serveur Eureka sur le port 8761. Il ne s'enregistre pas lui-même et ne récupère aucun registre. Tous les autres services s'y déclarent au démarrage. La ${F("D1")} montre le registre lors de la démonstration : cinq services sont à l'état UP.`),
+  ...shot("D1", "D1-eureka-services.png", "Tableau de bord Eureka : services enregistrés", 560),
+  h2("3.2 Passerelle API : gateway-service"),
+  para("gateway-service (Spring Cloud Gateway, port 9999) est l'unique point d'entrée du front. Le localisateur de découverte est activé : toute route de la forme /{ID-DU-SERVICE}/... est résolue dynamiquement vers l'instance enregistrée dans Eureka, sans déclarer de route à la main. L'identifiant du service est conservé en majuscules (par exemple /EBANK-SERVICE/accounts). Une configuration CORS autorise l'origine http://localhost:4200 avec les méthodes GET, POST, PUT, DELETE et OPTIONS."),
+  h2("3.3 Clients : customer-service"),
+  para("customer-service (port 8066) gère les clients (identifiant, nom, e-mail) avec Spring Data JPA et une base H2 en mémoire. Au démarrage, trois clients de démonstration sont créés : Acil, Celia et Tasnim. Le service expose une API REST (GET /customers, GET /customers/{id}, POST /customers) et les mêmes opérations sous forme d'outils MCP annotés @McpTool, ce qui permet au chatbot de les appeler directement."),
+  h2("3.4 Comptes : ebank-service"),
+  para("ebank-service (port 8067) gère les comptes bancaires (identifiant UUID, date de création, solde, type CURRENT-ACCOUNT ou SAVING-ACCOUNT, identifiant du client). Au démarrage, six comptes aléatoires sont créés pour chacun des trois clients. L'API REST (GET /accounts, GET /accounts/{id}, POST /accounts) est doublée d'outils MCP."),
+  para("Pour enrichir un compte avec les informations de son client, ebank-service appelle customer-service par un client Feign déclaré sur le nom Eureka du service. Cet appel est protégé par un circuit breaker Resilience4j : si customer-service est indisponible, le compte est renvoyé avec un client de repli (« No Available ») au lieu d'une erreur. La démonstration du chapitre 8 le vérifie."),
+  ...table([2400, 3000, 4012], ["Service", "Endpoints REST", "Outils MCP"], [
+    ["customer-service", "GET /customers\nGET /customers/{id}\nPOST /customers", "getAllCustomers\nfindById\nsaveCustomer"],
+    ["ebank-service", "GET /accounts\nGET /accounts/{id}\nPOST /accounts", "getAllBankAccounts\ngetBankAccountById\nsave"],
+  ], "API du socle backend"));
+
+// 4 -----------------------------------------------------------------
+add(h1("4. Chatbot et protocole MCP"),
+  h2("4.1 Rôle de ebank-bot"),
+  para("ebank-bot (port 8058) est le service conversationnel. Il combine un modèle de langage, accessible par une API compatible OpenAI (par défaut Groq), avec les outils exposés par les services métier. Il joue le rôle de client MCP : au démarrage, il se connecte en HTTP aux serveurs MCP de customer-service, ebank-service et credit-service, et il présente leurs outils au modèle."),
+  h2("4.2 Agent IA"),
+  para("La classe EbankAIAgent construit un ChatClient Spring AI avec trois éléments : un prompt système, une mémoire de conversation et les outils MCP. Le prompt système demande à l'assistant de répondre en français, d'appeler d'abord les outils pour toute question sur des clients, des comptes ou des soldes, de s'appuyer uniquement sur leurs résultats, et de dire simplement qu'il n'a rien trouvé plutôt que d'inventer. Il lui interdit de créer lui-même une demande de crédit et le renvoie vers la commande /credit ou vers le formulaire. L'agent propose une réponse complète et une réponse en flux (streaming)."),
+  h2("4.3 Outils MCP"),
+  ...table([2300, 3700, 3412], ["Serveur MCP", "Outils", "Rôle"], [
+    ["customer-service (8066)", "getAllCustomers, findById, saveCustomer", "Consulter et créer des clients"],
+    ["ebank-service (8067)", "getAllBankAccounts, getBankAccountById, save", "Consulter et créer des comptes"],
+    ["credit-service (8068)", "linkTelegramAccount, prepareCreditRequest, confirmCreditRequest, cancelCreditRequest, myCreditRequests", "Liaison Telegram, dépôt de crédit en deux étapes, suivi. Accès réservé au bot (clé de service)"],
+  ], "Serveurs MCP et outils exposés"),
+  h2("4.4 Canaux de conversation"),
+  bullet([{ t: "API HTTP : ", bold: true }, "GET /chat?query=... renvoie la réponse complète, GET /chatStream?query=... la renvoie en flux. Le front Angular utilise le flux, via la passerelle."]),
+  bullet([{ t: "Telegram : ", bold: true }, "le bot lit le texte des messages et peut aussi recevoir des photos, transmises au modèle comme médias avec leur légende. Le message passe d'abord par le dialogue de crédit ; s'il ne s'agit pas d'une commande de crédit, il est confié à l'agent IA."]),
+  bullet([{ t: "Discord : ", bold: true }, "chaque message d'un utilisateur est transmis à l'agent IA et la réponse est renvoyée dans le même salon. Les deux bots s'activent par configuration (telegram.enabled, discord.enabled)."]),
+  h2("4.5 Dialogue de crédit déterministe"),
+  para("Le dépôt de crédit ne passe jamais par le modèle de langage. La classe CreditDialog est une machine à états qui comprend les commandes /lier, /credit (ou /demande), /mes_demandes (ou /suivi) et /annuler. Elle recueille le montant et la durée, présente le récapitulatif et n'appelle l'outil de confirmation qu'après un « oui » explicite. Ce choix garantit que le modèle ne peut pas créer de demande de lui-même, même s'il est induit en erreur par un message."));
+
+// 5 -----------------------------------------------------------------
+add(h1("5. Front Angular"),
+  h2("5.1 Structure et routes"),
+  para("Le front est une application Angular 21 à composants autonomes, avec Bootstrap 5 pour la mise en page. En développement, un proxy (proxy.conf.json) redirige les appels /EBANK-SERVICE, /CREDIT-SERVICE et /NOTIFICATION-SERVICE vers la passerelle. Un intercepteur HTTP affiche un indicateur de chargement pendant chaque requête."),
+  ...table([2900, 1700, 4812], ["Route", "Accès", "Contenu"], [
+    ["/accounts", "Public", "Liste des comptes (GET /EBANK-SERVICE/accounts)"],
+    ["/bot", "Public", "Assistant conversationnel en flux, réponse en Markdown"],
+    ["/credits/new", "CLIENT", "Formulaire, récapitulatif, confirmation, référence"],
+    ["/credits/mine", "CLIENT", "Mes demandes : statut, décision et motif"],
+    ["/telegram", "CLIENT", "Génération du code de liaison du compte Telegram"],
+    ["/notifications", "CLIENT", "Notifications de décision, compteur de non lues"],
+    ["/advisor/requests", "ADVISOR", "Liste filtrable des demandes, traitement avec motif"],
+    ["/advisor/dashboard", "ADVISOR", "Compteurs, délai moyen, filtre par période"],
+    ["/forbidden", "Public", "Page affichée en cas de rôle insuffisant"],
+  ], "Routes du front Angular"),
+  h2("5.2 Authentification"),
+  para("Le service AuthService utilise keycloak-js : au démarrage, il restaure la session éventuelle (check-sso) avec le flux code d'autorisation et PKCE (S256). Il expose la connexion, la déconnexion, le nom d'utilisateur et les rôles du jeton sous forme de signaux Angular, et renouvelle le jeton lorsqu'il expire dans moins de 30 secondes. Un garde de route (roleGuard) vérifie le rôle CLIENT ou ADVISOR avant d'ouvrir une page protégée. Un intercepteur ajoute l'en-tête Authorization: Bearer aux seuls appels vers /CREDIT-SERVICE et /NOTIFICATION-SERVICE."),
+  h2("5.3 Comptes et assistant conversationnel"),
+  para(`La page Comptes (${F("D3")}) interroge ebank-service par la passerelle et affiche l'identifiant, le solde, la date, le type et le client de chaque compte, avec un message d'erreur si le service est indisponible. L'assistant (${F("D4")}) envoie la question au bot par GET /EBANK-BOT/chatStream et affiche la réponse au fur et à mesure de sa réception, rendue en Markdown grâce à ngx-markdown.`),
+  ...shot("D3", "D3-front-comptes.png", "Page Comptes du front Angular (extrait)", 560),
+  ...shot("D4", "D4-front-chat-assistant.png", "Page de l'assistant conversationnel (question saisie)", 560),
+  para("La capture de l'assistant montre l'interface avec une question saisie, sans réponse affichée : aucune clé d'API de modèle de langage n'était configurée sur la machine de démonstration, donc le chatbot n'a pas été lancé. Le chapitre 8 montre en revanche les appels d'outils MCP que le modèle effectue pour répondre."));
+
+// 6 -----------------------------------------------------------------
+add(h1("6. Module de demande de crédit"),
+  h2("6.1 Micro-service et règles métier"),
+  para(`credit-service (port 8068) possède sa base PostgreSQL. Une demande reçoit une référence CR-aaaammjj-XXXXXX, le statut « En attente » et un canal d'origine (ANGULAR ou TELEGRAM). Les validations sont les mêmes pour les deux canaux : montant entre 1 000 et 10 000 000, durée entre 6 et 360 mois. Le conseiller accepte ou refuse avec un motif obligatoire ; la décision est définitive. L'API est documentée par Swagger UI (${F("D2")}).`),
+  ...shot("D2", "D2-swagger-credit-service.png", "Documentation OpenAPI de credit-service", 560),
+  h2("6.2 Les deux parcours de dépôt"),
+  para("L'identité du client n'est jamais saisie : elle provient du jeton Keycloak côté Angular, ou de la liaison du compte Telegram côté chatbot."),
+  ...diag("PARC", "parcours.png", "Les deux parcours de dépôt"),
+  label("Dépôt depuis Angular"),
   para("Le client connecté saisit le montant et la durée, vérifie un récapitulatif, puis confirme. La passerelle transmet la requête avec le jeton ; credit-service prend l'identité dans la revendication sub du JWT et ignore tout identifiant présent dans le corps de la requête."),
-  h2("3.2 Dépôt depuis Telegram via MCP"),
+  label("Dépôt depuis Telegram via MCP"),
   para("La liaison est faite une seule fois, depuis une session Angular authentifiée : le client génère un code à usage unique valable dix minutes, puis envoie /lier CODE au bot. Pour déposer une demande, le dialogue se déroule en trois temps :"),
   bullet([{ t: "prepareCreditRequest", bold: true }, " valide le montant et la durée et renvoie un jeton de confirmation, sans rien enregistrer ;"]),
   bullet(["le bot présente un récapitulatif et attend la réponse du client ; seule la réponse « oui » est acceptée ;"]),
   bullet([{ t: "confirmCreditRequest", bold: true }, " crée alors la demande, la rattache au client lié, et renvoie la référence."]),
-  para("Un échange abandonné, une réponse négative, la commande /annuler, l'inactivité ou un jeton expiré ne créent aucune demande. Le bot n'a pas de jeton utilisateur : il s'authentifie auprès du serveur MCP avec l'en-tête X-Service-Key, et le serveur refuse tout appel si la clé n'est pas configurée."));
+  para("Un échange abandonné, une réponse négative, la commande /annuler, l'inactivité ou un jeton expiré ne créent aucune demande. Le bot n'a pas de jeton utilisateur : il s'authentifie auprès du serveur MCP avec l'en-tête X-Service-Key, et le serveur refuse tout appel si la clé n'est pas configurée."),
+  h2("6.3 Événements Kafka et notifications"),
+  para("credit-service publie un événement à la création d'une demande, quel que soit le canal, puis un second après la décision. La publication utilise un écouteur transactionnel en phase AFTER_COMMIT : aucun événement n'est émis pour une demande qui n'a pas été enregistrée. La clé du message est la référence de la demande, ce qui conserve l'ordre des événements d'une même demande dans une partition."),
+  ...table([2900, 2700, 3812], ["Topic", "Émis quand", "Contenu principal"], [
+    ["credit.request.created", "Après l'enregistrement d'une demande", "eventId, type, référence, client, montant, durée"],
+    ["credit.request.decided", "Après la décision du conseiller", "Idem, plus la décision et le motif"],
+  ], "Topics Kafka"),
+  para("notification-service consomme credit.request.decided. Chaque événement porte un eventId unique, protégé par une contrainte d'unicité en base : si le même événement est reçu plusieurs fois, une seule notification est créée et les doublons sont ignorés. Le client lit ses notifications dans Angular, avec un compteur de messages non lus."),
+  h2("6.4 Extension : suivi des demandes via Telegram"),
+  para("L'extension choisie ajoute l'outil MCP myCreditRequests. Depuis le chatbot, le client consulte l'état de ses propres demandes (statut, décision et motif) avec /mes_demandes, ou d'une demande précise avec /suivi CR-…. L'outil ne renvoie que les demandes du client lié au compte Telegram : même si la référence demandée appartient à quelqu'un d'autre, elle est simplement introuvable."));
 
-// 4 -----------------------------------------------------------------
-add(h1("4. Sécurité"),
-  para("Keycloak gère l'authentification : le front Angular utilise le flux OpenID Connect avec code d'autorisation et PKCE. Les API sont des serveurs de ressources OAuth 2.0 protégés par Spring Security, qui valident la signature et l'émetteur du jeton. Les droits sont appliqués côté serveur ; le masquage de boutons dans l'interface n'est qu'un confort."),
+// 7 -----------------------------------------------------------------
+add(h1("7. Sécurité"),
+  para("Keycloak gère l'authentification : le front Angular utilise le flux OpenID Connect avec code d'autorisation et PKCE. Les API de crédit et de notifications sont des serveurs de ressources OAuth 2.0 protégés par Spring Security, qui valident la signature et l'émetteur du jeton. Les droits sont appliqués côté serveur ; le masquage de boutons dans l'interface n'est qu'un confort."),
   ...table([3900, 1500, 1700, 2312], ["Ressource", "CLIENT", "ADVISOR", "Bot (clé de service)"], [
     ["POST /credits, GET /credits/mine", "Oui", "Non", "Non"],
     ["GET /credits, GET /credits/dashboard", "Non", "Oui", "Non"],
     ["POST /credits/{ref}/decision", "Non", "Oui", "Non"],
     ["GET /credits/{ref}", "La sienne seulement", "Non", "Non"],
     ["/telegram/** (code de liaison)", "Oui", "Non", "Non"],
-    ["/mcp (outils MCP)", "Non", "Non", "Oui"],
+    ["/mcp (outils MCP de credit-service)", "Non", "Non", "Oui"],
     ["GET /notifications/mine", "Les siennes", "Non", "Non"],
-  ], "Droits appliqués côté serveur"));
-
-// 5 -----------------------------------------------------------------
-add(h1("5. Événements Kafka et notifications"),
-  para("credit-service publie un événement à la création d'une demande, quel que soit le canal, puis un second après la décision. La publication utilise un écouteur transactionnel en phase AFTER_COMMIT : aucun événement n'est émis pour une demande qui n'a pas été enregistrée. La clé du message est la référence de la demande, ce qui conserve l'ordre des événements d'une même demande dans une partition."),
-  ...table([2900, 2700, 3812], ["Topic", "Émis quand", "Contenu principal"], [
-    ["credit.request.created", "Après l'enregistrement d'une demande", "eventId, type, référence, client, montant, durée"],
-    ["credit.request.decided", "Après la décision du conseiller", "Idem, plus la décision et le motif"],
-  ], "Topics Kafka"),
-  para("notification-service consomme credit.request.decided. Chaque événement porte un eventId unique, protégé par une contrainte d'unicité en base : si le même événement est reçu plusieurs fois, une seule notification est créée et les doublons sont ignorés. Le client lit ses notifications dans Angular, avec un compteur de messages non lus."));
-
-// 6 -----------------------------------------------------------------
-add(h1("6. Extension : suivi des demandes via Telegram"),
-  para("L'extension choisie ajoute l'outil MCP myCreditRequests. Depuis le chatbot, le client consulte l'état de ses propres demandes (statut, décision et motif) avec /mes_demandes, ou d'une demande précise avec /suivi CR-…. L'outil ne renvoie que les demandes du client lié au compte Telegram : même si la référence demandée appartient à quelqu'un d'autre, elle est simplement introuvable."));
-
-// 7 -----------------------------------------------------------------
-add(h1("7. Démonstration"),
-  para("La démonstration a été jouée en local le 25 décembre 2026, avec l'infrastructure Docker (PostgreSQL, Kafka, Keycloak), les six services Java et le front Angular, sur des données fictives. Les comptes utilisés sont ceux du realm de démonstration (annexe B). Les captures d'écran proviennent de l'application réellement lancée ; les extraits de journaux sont la sortie brute des scripts du dossier docs/demo."),
-  note("Précision sur Telegram", "Le dialogue Telegram a été simulé : les appels MCP présentés sont exactement ceux que le bot envoie à credit-service (même serveur MCP, même clé de service), mais ils ont été émis par un script et non par l'application Telegram. Aucun compte ni jeton Telegram n'a été utilisé."),
+  ], "Droits appliqués côté serveur sur le module de crédit"),
+  note("Périmètre de la protection", "La sécurité Keycloak couvre credit-service et notification-service. Les API historiques de customer-service et ebank-service, ainsi que la passerelle, ne sont pas protégées par un jeton : elles font partie du socle d'origine. Ce point est repris dans les limites."),
   spacer());
 
-add(h2("7.1 Dépôt d'une demande depuis Angular"),
-  para("Le client1 se connecte par Keycloak (figure 3), saisit 25 000 sur 60 mois (figure 4), vérifie le récapitulatif (figure 5) et confirme. L'application affiche la référence CR-20261225-5KQWCY avec le statut « En attente » (figure 6)."),
-  ...shot("A0-connexion-keycloak.png", "Connexion Keycloak (OpenID Connect)", 580),
-  ...shot("A1-formulaire-angular.png", "Formulaire de demande de crédit", 580),
-  ...shot("A2-recapitulatif.png", "Récapitulatif avant confirmation", 580),
-  ...shot("A3-reference-recue.png", "Référence reçue après confirmation", 580));
+// 8 -----------------------------------------------------------------
+add(h1("8. Démonstration"),
+  para("La démonstration a été jouée en local les 25 et 26 décembre 2026, avec l'infrastructure Docker (PostgreSQL, Kafka, Keycloak), les services Java et le front Angular, sur des données fictives. Les comptes utilisés sont ceux du realm de démonstration (annexe B). Les captures d'écran proviennent de l'application réellement lancée ; les extraits de journaux sont la sortie brute des scripts du dossier docs/demo."),
+  note("Deux précisions", "Le dialogue Telegram a été simulé : les appels MCP présentés sont ceux que le bot envoie à credit-service (même serveur, même clé de service), mais ils ont été émis par un script, sans application Telegram ni jeton Telegram. Le modèle de langage n'a pas été exécuté faute de clé d'API : les réponses du chatbot ne sont pas démontrées, seuls les outils qu'il appelle le sont."),
+  spacer());
 
-add(h2("7.2 Dépôt depuis Telegram via MCP"),
-  para("Avec le même compte client1, le scénario enchaîne la liaison du compte, un échange interrompu, puis un dépôt confirmé. La sortie du script demo_part1.py est reproduite ci-dessous (extraits)."),
-  para([run("Liaison du compte et échange interrompu", { bold: true, color: NAVY })], { alignment: AlignmentType.LEFT, keepNext: true }),
+add(h2("8.1 Socle backend : passerelle, comptes et résilience"),
+  para("Les routes dynamiques de la passerelle donnent accès aux services par leur nom Eureka. Le compte est enrichi avec son client par l'appel Feign de ebank-service."),
+  ...code([
+    "### GET /CUSTOMER-SERVICE/customers   (via la gateway, port 9999)",
+    "HTTP 200   [ {\"id\":1,\"name\":\"Acil\"}, {\"id\":2,\"name\":\"Celia\"}, {\"id\":3,\"name\":\"Tasnim\"} ]",
+    "",
+    "### GET /EBANK-SERVICE/accounts   (18 comptes, 3 premiers affiches)",
+    "HTTP 200   SAVING-ACCOUNT   11955.17   customerId 1",
+    "           SAVING-ACCOUNT   57922.80   customerId 1",
+    "           CURRENT-ACCOUNT  18809.83   customerId 1",
+    "",
+    "### GET /EBANK-SERVICE/accounts/{id} : compte enrichi avec le client (Feign)",
+    "HTTP 200   {\"balance\": 11955.17, \"customer\": {\"id\": 1, \"name\": \"Acil\", \"email\": \"Acil@gmail.com\"}}",
+  ]),
+  para("Résilience : customer-service a ensuite été arrêté. La même requête sur le compte renvoie toujours le code 200, avec le client de repli du circuit breaker."),
+  ...code([
+    "customer-service arrete (port 8066 libre)",
+    "### GET /EBANK-SERVICE/accounts/7be1a3f1-7cf0-4118-98a9-b4e4428d6f05",
+    "HTTP 200   {\"balance\": 11955.17, \"customer\": {\"id\": 1, \"name\": \"No Available\", \"email\": \"No Available\"}}",
+    "HTTP 200   {\"balance\": 11955.17, \"customer\": {\"id\": 1, \"name\": \"No Available\", \"email\": \"No Available\"}}",
+  ]));
+
+add(h2("8.2 Outils MCP appelés par le chatbot"),
+  para("Un client MCP minimal, qui reproduit celui du bot, liste les outils de chaque serveur puis appelle un outil comme le ferait le modèle pour répondre à « Quels sont les clients ? »."),
+  ...code([
+    "### customer-service (http://localhost:8066/mcp)  session MCP: HTTP 200",
+    "[ \"findById\", \"getAllCustomers\", \"saveCustomer\" ]",
+    "### ebank-service (http://localhost:8067/mcp)  session MCP: HTTP 200",
+    "[ \"getAllBankAccounts\", \"getBankAccountById\", \"save\" ]",
+    "### credit-service (http://localhost:8068/mcp)  session MCP: HTTP 200 (cle de service)",
+    "[ \"cancelCreditRequest\", \"confirmCreditRequest\", \"linkTelegramAccount\",",
+    "  \"myCreditRequests\", \"prepareCreditRequest\" ]",
+    "",
+    "### Appel d'outil : customer-service / getAllCustomers",
+    "HTTP 200   [ {\"id\":1,\"name\":\"Acil\",...}, {\"id\":2,\"name\":\"Celia\",...}, {\"id\":3,\"name\":\"Tasnim\",...} ]",
+  ]));
+
+add(h2("8.3 Dépôt d'une demande depuis Angular"),
+  para(`Le client1 se connecte par Keycloak (${F("A0")}), saisit 25 000 sur 60 mois (${F("A1")}), vérifie le récapitulatif (${F("A2")}) et confirme. L'application affiche la référence CR-20261225-5KQWCY avec le statut « En attente » (${F("A3")}).`),
+  ...shot("A0", "A0-connexion-keycloak.png", "Connexion Keycloak (OpenID Connect)"),
+  ...shot("A1", "A1-formulaire-angular.png", "Formulaire de demande de crédit"),
+  ...shot("A2", "A2-recapitulatif.png", "Récapitulatif avant confirmation"),
+  ...shot("A3", "A3-reference-recue.png", "Référence reçue après confirmation"));
+
+add(h2("8.4 Dépôt depuis Telegram via MCP"),
+  para("Avec le même compte client1, le scénario enchaîne la liaison du compte, un échange interrompu, puis un dépôt confirmé (sortie du script demo_part1.py, extraits)."),
+  label("Liaison du compte et échange interrompu"),
   ...code([
     "### client1 genere un code de liaison (session Angular authentifiee)",
     "HTTP 200   {\"code\": \"8ZXP6FMF\", \"expiresAt\": \"2026-12-25T23:33:06Z\"}",
@@ -217,35 +320,35 @@ add(h2("7.2 Dépôt depuis Telegram via MCP"),
     "### Nombre de demandes de client1 avant / apres l'echange interrompu",
     "avant = 1, apres = 1  ->  OK, rien n'a ete cree",
   ]),
-  para([run("Dépôt confirmé", { bold: true, color: NAVY })], { alignment: AlignmentType.LEFT, keepNext: true }),
+  label("Dépôt confirmé"),
   ...code([
     "### 1) prepareCreditRequest(8000, 24 mois): recapitulatif, attente du 'oui'",
     "{ \"ok\": true, \"message\": \"Demande preparee, en attente de confirmation explicite du client.\" }",
     "### 2) Le client repond 'oui' -> MCP confirmCreditRequest",
     "{ \"ok\": true, \"message\": \"Demande enregistree.\", \"data\": \"CR-20261225-S33RL2\" }",
   ]),
-  para("Le même compte possède alors deux demandes, l'une issue d'Angular et l'autre de Telegram. Elles apparaissent ensemble dans la réponse de GET /credits/mine, et myCreditRequests (l'extension) renvoie les mêmes références."),
+  para("Le même compte possède alors deux demandes, l'une issue d'Angular et l'autre de Telegram. Elles apparaissent ensemble dans GET /credits/mine, et myCreditRequests (l'extension) renvoie les mêmes références."),
   ...code([
     "### client1 - GET /credits/mine (via la gateway)",
     "CR-20261225-S33RL2   8000.0   24 mois   PENDING   TELEGRAM",
     "CR-20261225-5KQWCY  25000.0   60 mois   PENDING   ANGULAR",
   ]));
 
-add(h2("7.3 Traitement par le conseiller et tableau de bord"),
-  para("Le conseiller1 retrouve les deux demandes, avec leur canal d'origine (figure 7). En traitant une demande, il doit saisir un motif : sans motif, la décision est bloquée (figure 8). Avec un motif (figure 9), la décision est enregistrée. Le tableau de bord se met à jour (figure 10) et agrège les deux canaux."),
-  ...shot("C1-conseiller-demandes.png", "Liste des demandes côté conseiller (canaux ANGULAR et TELEGRAM)", 580),
-  ...shot("C2-decision-sans-motif-bloquee.png", "Décision sans motif : refusée par l'application", 580),
-  ...shot("C3-decision-avec-motif.png", "Décision avec un motif saisi (le message d'erreur précédent est encore affiché)", 580),
-  ...shot("C4-tableau-de-bord.png", "Tableau de bord : compteurs et délai moyen", 580),
-  para("La demande Telegram avait été refusée avant cette acceptation (section 7.5). Le tableau de bord de la figure 10 affiche donc 2 demandes, 0 en attente, 1 acceptée et 1 refusée, avec un délai moyen de 2 minutes entre le dépôt et la décision."));
+add(h2("8.5 Traitement par le conseiller et tableau de bord"),
+  para(`Le conseiller1 retrouve les deux demandes, avec leur canal d'origine (${F("C1")}). En traitant une demande, il doit saisir un motif : sans motif, la décision est bloquée (${F("C2")}). Avec un motif (${F("C3")}), la décision est enregistrée. Le tableau de bord se met à jour (${F("C4")}) et agrège les deux canaux.`),
+  ...shot("C1", "C1-conseiller-demandes.png", "Liste des demandes côté conseiller (canaux ANGULAR et TELEGRAM)", 540),
+  ...shot("C2", "C2-decision-sans-motif-bloquee.png", "Décision sans motif : refusée par l'application", 540),
+  ...shot("C3", "C3-decision-avec-motif.png", "Décision avec un motif saisi (le message d'erreur précédent est encore affiché)", 540),
+  ...shot("C4", "C4-tableau-de-bord.png", "Tableau de bord : compteurs et délai moyen", 540),
+  para(`La demande Telegram avait été refusée avant cette acceptation (section 8.7). Le tableau de bord de la ${F("C4")} affiche donc 2 demandes, 0 en attente, 1 acceptée et 1 refusée, avec un délai moyen de 2 minutes entre le dépôt et la décision.`));
 
-add(h2("7.4 Espace client : statut et notifications"),
-  para("Dans son espace, le client voit le statut de chaque demande, la décision et le motif (figure 11), puis la notification correspondante avec un compteur de messages non lus (figure 12). La page Telegram permet de générer le code de liaison (figure 13)."),
-  ...shot("B1-client-mes-demandes.png", "Espace client : mes demandes", 580),
-  ...shot("B2-client-notification.png", "Notification de décision avec compteur de non lues", 580),
-  ...shot("B3-client-liaison-telegram.png", "Page de liaison du compte Telegram", 580));
+add(h2("8.6 Espace client : statut et notifications"),
+  para(`Dans son espace, le client voit le statut de chaque demande, la décision et le motif (${F("B1")}), puis la notification correspondante avec un compteur de messages non lus (${F("B2")}). La page Telegram permet de générer le code de liaison (${F("B3")}).`),
+  ...shot("B1", "B1-client-mes-demandes.png", "Espace client : mes demandes"),
+  ...shot("B2", "B2-client-notification.png", "Notification de décision avec compteur de non lues"),
+  ...shot("B3", "B3-client-liaison-telegram.png", "Page de liaison du compte Telegram"));
 
-add(h2("7.5 Notifications : arrêt, redémarrage et rejeu"),
+add(h2("8.7 Notifications : arrêt, redémarrage et rejeu"),
   para("Pour vérifier la robustesse du consommateur, notification-service a été arrêté avant le traitement d'une demande. Le conseiller a refusé la demande Telegram avec le motif « Capacité de remboursement insuffisante » ; la décision a été conservée, et une seconde tentative de la modifier a été rejetée (HTTP 409). Le service a ensuite été redémarré : il a rattrapé l'événement manqué et la notification est apparue chez le client."),
   ...code([
     "### conseiller1 - POST /credits/CR-20261225-S33RL2/decision",
@@ -272,7 +375,7 @@ add(h2("7.5 Notifications : arrêt, redémarrage et rejeu"),
     "[notification-service] Evenement ab4974b4-... deja traite: ignore (rejeu)",
   ]));
 
-add(h2("7.6 Droits et isolation"),
+add(h2("8.8 Droits et isolation"),
   para("Les contrôles ci-dessous ont été joués contre la passerelle, avec les jetons réels de client1, client2 et conseiller1. Tous les résultats correspondent à l'attendu."),
   ...table([5100, 1200, 1500, 1612], ["Contrôle", "Obtenu", "Attendu", "Verdict"], [
     ["GET /credits/mine sans jeton", "401", "401", "OK"],
@@ -286,9 +389,9 @@ add(h2("7.6 Droits et isolation"),
     ["Serveur MCP sans en-tête X-Service-Key", "401", "401 ou 403", "OK"],
   ], "Résultats des contrôles de sécurité"));
 
-// 8 -----------------------------------------------------------------
-add(h1("8. Tests automatisés"),
-  para("Les tests unitaires et d'intégration des trois modules développés pour ce travail ont été exécutés avec Maven : 70 tests, aucun échec ni erreur."),
+// 9 -----------------------------------------------------------------
+add(h1("9. Tests automatisés"),
+  para("Les tests des trois modules développés pour le complément ont été exécutés avec Maven : 70 tests, aucun échec ni erreur. Les quatre modules d'origine (discovery-service, gateway-service, customer-service, ebank-service) ne contiennent que le test de chargement de contexte généré par Spring Initializr ; ils n'ont pas été relancés pour ce rapport."),
   ...table([3000, 4712, 1700], ["Module", "Classes de test", "Tests"], [
     ["credit-service", "CreditDecisionTest, CreditEventsTest, CreditRequestServiceTest, CreditSecurityTest, DashboardTest, CreditMcpToolsTest, TelegramServiceTest", "43 réussis"],
     ["notification-service", "NotificationSecurityTest, NotificationServiceTest (dont rejeu et traitement parallèle)", "9 réussis"],
@@ -296,16 +399,19 @@ add(h1("8. Tests automatisés"),
   ], "Résultats des tests Maven"),
   para("Le test de contexte EbankBotApplicationTests.contextLoads n'est pas compté : il échoue lorsque les autres services ne sont pas démarrés (le client MCP se connecte au lancement), et il échouait déjà avant ces développements."));
 
-// 9 -----------------------------------------------------------------
-add(h1("9. Limites et perspectives"),
+// 10 ----------------------------------------------------------------
+add(h1("10. Limites et perspectives"),
+  bullet([{ t: "API historiques non protégées. ", bold: true }, "customer-service, ebank-service et la passerelle n'exigent pas de jeton. Étendre la validation Keycloak à ces services, et définir un rôle pour la création de clients et de comptes, serait la suite logique."]),
+  bullet([{ t: "Données du socle en mémoire. ", bold: true }, "Les clients et les comptes sont dans des bases H2 en mémoire, recréées à chaque démarrage avec de nouveaux identifiants de compte aléatoires. Une base persistante est nécessaire en production."]),
+  bullet([{ t: "Chatbot non démontré de bout en bout. ", bold: true }, "Faute de clé d'API de modèle de langage, les réponses de l'assistant n'ont pas été rejouées pour ce rapport ; seuls les outils MCP, le dialogue de crédit et l'interface ont été exercés."]),
   bullet([{ t: "Pas d'outbox transactionnelle. ", bold: true }, "L'événement Kafka est publié après le commit ; si Kafka est indisponible à cet instant précis, la demande existe mais l'événement n'est pas réémis automatiquement. Un patron outbox corrigerait ce point."]),
-  bullet([{ t: "Telegram non testé en réel. ", bold: true }, "Le dialogue est une machine à états déterministe, couverte par 16 tests unitaires, et le serveur MCP a été exercé directement. L'échange avec l'API Telegram nécessite un compte et un jeton personnels."]),
+  bullet([{ t: "Telegram non testé en réel. ", bold: true }, "Le dialogue est une machine à états couverte par 16 tests unitaires, et le serveur MCP a été exercé directement. L'échange avec l'API Telegram nécessite un compte et un jeton personnels."]),
   bullet([{ t: "Configuration de démonstration. ", bold: true }, "Keycloak tourne en mode développement avec des comptes fictifs, et la clé de service du bot est une valeur locale. Ces valeurs ne doivent jamais être réutilisées en production."]),
   bullet([{ t: "Pistes. ", bold: true }, "Journal d'audit alimenté par un second consommateur Kafka, tableau de bord reconstruit à partir des événements, traçage distribué du dépôt Telegram jusqu'au service de crédit."]));
 
-// 10 ----------------------------------------------------------------
-add(h1("10. Conclusion"),
-  para("Le projet couvre le socle commun du sujet : un micro-service de crédit unique pour les deux canaux de dépôt, la confirmation explicite côté Telegram, un tableau de bord pour le conseiller, des événements Kafka publiés après commit, des notifications idempotentes, et une sécurité appliquée côté serveur avec Keycloak. La démonstration montre que les deux demandes d'un même client apparaissent chez le conseiller, que la décision met à jour le tableau de bord et l'espace client, qu'un client ne peut ni lire la demande d'un autre ni accéder aux fonctions du conseiller, et qu'un rejeu d'événement ne crée pas de doublon. L'extension de suivi par Telegram complète le parcours."));
+// 11 ----------------------------------------------------------------
+add(h1("11. Conclusion"),
+  para("Le projet réunit un socle de micro-services Spring Cloud (annuaire, passerelle, clients, comptes), un chatbot qui exploite ces services par le protocole MCP, un front Angular et un module de demande de crédit sécurisé. La démonstration a vérifié le socle (routes dynamiques, repli du circuit breaker), les outils MCP, les deux modes de dépôt d'un même client, le traitement par le conseiller, la mise à jour du tableau de bord et de l'espace client, l'isolation des clients, et l'absence de doublon lors d'un rejeu d'événement. Les principaux axes d'amélioration sont la généralisation de la sécurité Keycloak aux API historiques et la démonstration complète du chatbot avec un modèle de langage."));
 
 // Annexes ----------------------------------------------------------
 add(new Paragraph({ children: [new PageBreak()] }),
@@ -324,6 +430,10 @@ add(new Paragraph({ children: [new PageBreak()] }),
     "./mvnw -f gateway-service/pom.xml spring-boot:run",
     "",
     "cd angular-front; npm install; npm start   # http://localhost:4200",
+    "",
+    "# Chatbot (facultatif): cle d'API du modele et jeton Telegram requis",
+    "$env:GROQ_API_KEY = \"...\"; $env:TELEGRAM_ENABLED = \"true\"; $env:TELEGRAM_TOKEN = \"...\"",
+    "./mvnw -f ebank-bot/pom.xml spring-boot:run",
   ]),
   h1("Annexe B. Comptes de démonstration"),
   ...table([2800, 3000, 3612], ["Utilisateur", "Mot de passe", "Rôle"], [
@@ -333,13 +443,15 @@ add(new Paragraph({ children: [new PageBreak()] }),
     ["admin (console Keycloak)", "admin", "Administration"],
   ], "Comptes du realm de démonstration (usage local uniquement)"),
   h1("Annexe C. Fichiers de démonstration"),
-  para("Les scripts et journaux de la démonstration sont dans le dossier docs/demo du dépôt : demo_lib.py (utilitaires REST et client MCP), demo_part1.py (Telegram, droits et isolation), part2b.py à part2e.py (décision, redémarrage et rejeu) et les journaux part1.log à part2f.log. Les captures d'écran sont dans docs/screenshots/demo."));
+  para("Les scripts et journaux de la démonstration sont dans le dossier docs/demo du dépôt : demo_lib.py (utilitaires REST et client MCP), demo_part1.py (Telegram, droits et isolation), part2b.py à part2e.py (décision, redémarrage et rejeu), demo_part3.py (socle backend et outils MCP) et les journaux correspondants. Les captures d'écran sont dans docs/screenshots/demo."));
+
+if (figCount !== FIG_ORDER.length) throw new Error(`figures: ${figCount} utilisees sur ${FIG_ORDER.length}`);
 
 // ------------------------------------------------------------------ document
 const doc = new Document({
   creator: "Salma BALMIR",
-  title: "Rapport de projet E-Bank : demande de crédit sécurisée",
-  description: "Rapport avec captures d'écran et démonstrations",
+  title: "Rapport de projet E-Bank : du backend au chatbot et au front",
+  description: "Rapport complet avec captures d'écran et démonstrations",
   features: { updateFields: true },
   styles: {
     default: { document: { run: { font: "Calibri", size: 22 } } },
@@ -361,7 +473,7 @@ const doc = new Document({
     { properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1247, bottom: 1247, left: 1247, right: 1247 },
         pageNumbers: { start: 1 } } },
       footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        run("Projet E-Bank – Demande de crédit sécurisée   |   Page ", { size: 18, color: "666666" }),
+        run("Projet E-Bank – Rapport complet   |   Page ", { size: 18, color: "666666" }),
         new TextRun({ children: [PageNumber.CURRENT], font: "Calibri", size: 18, color: "666666" })] })] }) },
       children: body },
   ],
