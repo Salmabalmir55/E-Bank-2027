@@ -420,13 +420,23 @@ add(h1("9. Tests automatisés"),
 
 // 10 ----------------------------------------------------------------
 add(h1("10. Limites et perspectives"),
-  bullet([{ t: "API historiques non protégées. ", bold: true }, "customer-service, ebank-service et la passerelle n'exigent pas de jeton. Étendre la validation Keycloak à ces services, et définir un rôle pour la création de clients et de comptes, serait la suite logique."]),
-  bullet([{ t: "Données du socle en mémoire. ", bold: true }, "Les clients et les comptes sont dans des bases H2 en mémoire, recréées à chaque démarrage avec de nouveaux identifiants de compte aléatoires. Une base persistante est nécessaire en production."]),
-  bullet([{ t: "Chatbot : portée de la démonstration. ", bold: true }, "Les réponses du modèle ont été vérifiées sur quelques questions (clients, comptes, soldes, refus de créer un crédit, tentative de détournement du prompt). Le modèle ignore l'identité de l'utilisateur hors Telegram : il ne peut pas répondre à « mes demandes » depuis l'interface web, et il lui arrive de mentionner une « application mobile » inexistante. Le comportement d'un modèle n'est pas déterministe, d'où le choix d'un dialogue de crédit sans modèle."]),
-  bullet([{ t: "Pas d'outbox transactionnelle. ", bold: true }, "L'événement Kafka est publié après le commit ; si Kafka est indisponible à cet instant précis, la demande existe mais l'événement n'est pas réémis automatiquement. Un patron outbox corrigerait ce point."]),
+  para("Les limites suivantes sont celles constatées pendant la démonstration ou en relisant le code. Elles sont classées de la plus importante à la moins importante pour une mise en production."),
+  h2("10.1 Sécurité"),
+  bullet([{ t: "API historiques non protégées. ", bold: true }, "customer-service, ebank-service et la passerelle n'exigent aucun jeton : n'importe quel appelant peut lister ou créer des clients et des comptes. Seuls credit-service et notification-service valident les jetons Keycloak."]),
+  bullet([{ t: "Chatbot sans identité. ", bold: true }, "Les routes /chat et /chatStream du bot sont ouvertes. Comme les outils MCP des clients et des comptes ne sont pas protégés non plus, toute personne qui interroge le bot peut obtenir les données de tous les clients. Le bot ne connaît l'identité de l'utilisateur que sur Telegram, après la liaison du compte, et uniquement pour le crédit."]),
+  bullet([{ t: "Configuration de démonstration. ", bold: true }, "Keycloak tourne en mode développement avec des comptes fictifs, et la clé de service du bot est une valeur locale. Les clés du modèle, de Telegram et de Discord sont lues dans un fichier ignoré par Git (application-secrets.properties) ; elles ne doivent jamais être commitées, et celles qui ont servi à la démonstration doivent être régénérées."]),
+  h2("10.2 Fiabilité et données"),
+  bullet([{ t: "Pas d'outbox transactionnelle. ", bold: true }, "L'événement Kafka est publié après le commit. Si Kafka est indisponible à cet instant précis, la demande existe mais l'événement n'est pas réémis automatiquement. Un patron outbox corrigerait ce point."]),
+  bullet([{ t: "Données du socle en mémoire. ", bold: true }, "Les clients et les comptes sont dans des bases H2 en mémoire, recréées à chaque démarrage avec de nouveaux identifiants de compte et des soldes aléatoires. Une base persistante est nécessaire en production."]),
+  h2("10.3 Chatbot et canaux"),
+  bullet([{ t: "Réponses du modèle non déterministes. ", bold: true }, "Les réponses ont été vérifiées sur quelques questions (clients, comptes, soldes, refus de créer un crédit, tentative de détournement du prompt). Le modèle peut se tromper ou mal formuler : il a par exemple mentionné une « application mobile » inexistante. C'est la raison pour laquelle le dépôt de crédit passe par un dialogue sans modèle."]),
   bullet([{ t: "Telegram et Discord : échanges réels non démontrés. ", bold: true }, "Le jeton Telegram a été validé auprès de l'API Telegram, et le bot Discord s'est connecté à un serveur, mais aucun échange de messages réel n'est présenté. Le dialogue de crédit est une machine à états couverte par 16 tests unitaires, et le serveur MCP a été exercé directement."]),
-  bullet([{ t: "Configuration de démonstration. ", bold: true }, "Keycloak tourne en mode développement avec des comptes fictifs, et la clé de service du bot est une valeur locale. Ces valeurs ne doivent jamais être réutilisées en production."]),
-  bullet([{ t: "Pistes. ", bold: true }, "Journal d'audit alimenté par un second consommateur Kafka, tableau de bord reconstruit à partir des événements, traçage distribué du dépôt Telegram jusqu'au service de crédit."]));
+  bullet([{ t: "Nom du bot Telegram codé en dur. ", bold: true }, "La classe TelegramBot déclare le nom « ENSETAIBot » dans le code, alors que le bot utilisé pour les essais s'appelle Ebank50bot. Cela ne gêne pas les messages privés, mais ce nom devrait venir de la configuration."]),
+  h2("10.4 Tests et versions"),
+  bullet([{ t: "Tests partiels. ", bold: true }, "Les modules d'origine n'ont que le test de chargement de contexte, et le test de contexte de ebank-bot échoue sans les autres services (chapitre 9). Il n'y a pas de test de bout en bout automatisé : la démonstration a été jouée à la main et par scripts."]),
+  bullet([{ t: "Versions différentes. ", bold: true }, "ebank-bot reste sur Spring Boot 3.5 et Spring AI 1.1, alors que les autres services utilisent Spring Boot 4.1 et Spring AI 2.0. Aligner les versions simplifierait la maintenance."]),
+  h2("10.5 Pistes"),
+  para("Journal d'audit alimenté par un second consommateur Kafka, tableau de bord reconstruit à partir des événements, traçage distribué du dépôt Telegram jusqu'au service de crédit, et authentification du chatbot par le jeton Keycloak de l'utilisateur."));
 
 // 11 ----------------------------------------------------------------
 add(h1("11. Conclusion"),
