@@ -33,6 +33,8 @@ import java.util.List;
 public class TelegramBot extends TelegramLongPollingBot {
     @Value("${telegram.token}")
     private String telegramBotToken;
+    @Value("${telegram.username:Ebank50bot}")
+    private String botUsername;
     private EbankAIAgent aiAgent;
     private final CreditDialog creditDialog;
 
@@ -102,7 +104,7 @@ public class TelegramBot extends TelegramLongPollingBot {
 
     @Override
     public String getBotUsername() {
-        return "ENSETAIBot";
+        return botUsername;
     }
 
     @Override

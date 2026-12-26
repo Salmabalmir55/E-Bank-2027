@@ -20,6 +20,7 @@ public class CustomerServiceApplication {
     @Bean
     CommandLineRunner seedCustomers(CustomerService customerService) {
         return args -> {
+            if (!customerService.getAllCustomers().isEmpty()) return; // base persistante: ne pas dupliquer
             List<String> names = List.of("Acil", "Celia", "Tasnim");
             names.forEach(name -> customerService.saveCustomer(Customer.builder()
                     .name(name)

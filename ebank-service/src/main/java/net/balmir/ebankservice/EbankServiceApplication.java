@@ -22,6 +22,7 @@ public class EbankServiceApplication {
     @Bean
     CommandLineRunner commandLineRunner(EbankService EbankService, EbankService ebankService) {
         return args -> {
+            if (!ebankService.getAllBankAccounts().isEmpty()) return; // base persistante: ne pas dupliquer
             for (int i=1 ; i<=3 ; i++){
                 for (int j=0 ; j<=5 ; j++){
                     ebankService.save(BankAccount.builder()

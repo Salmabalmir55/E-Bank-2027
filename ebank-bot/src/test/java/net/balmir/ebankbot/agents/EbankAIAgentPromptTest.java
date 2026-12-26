@@ -19,4 +19,11 @@ class EbankAIAgentPromptTest {
         assertTrue(p.contains("/credit"));
         assertTrue(p.contains("jamais de demande"));
     }
+
+    @Test
+    void leModeleNeParleJamaisDUneApplicationMobile() {
+        String p = EbankAIAgent.SYSTEM_PROMPT;
+        assertTrue(p.contains("application mobile"));
+        assertTrue(p.contains("/mes_demandes"));
+    }
 }

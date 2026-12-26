@@ -24,21 +24,21 @@ HTTP 200
 HTTP 200
 [
   {
-    "id": "7be1a3f1-7cf0-4118-98a9-b4e4428d6f05",
-    "type": "SAVING-ACCOUNT",
-    "balance": 11955.167692142251,
-    "customerId": 1
-  },
-  {
-    "id": "8dd941e5-64fb-41dc-a3c1-b4eb038f6916",
-    "type": "SAVING-ACCOUNT",
-    "balance": 57922.801726365156,
-    "customerId": 1
-  },
-  {
-    "id": "1c46ce43-f061-4ec8-826a-d2538e01a9b1",
+    "id": "ecc08e1c-8b73-4bc8-bc47-c766f12911d0",
     "type": "CURRENT-ACCOUNT",
-    "balance": 18809.829245228415,
+    "balance": 9421.180670130161,
+    "customerId": 1
+  },
+  {
+    "id": "f291aca7-11c7-41ad-85e8-fb50a0a05e14",
+    "type": "CURRENT-ACCOUNT",
+    "balance": 55543.28530437054,
+    "customerId": 1
+  },
+  {
+    "id": "08a8986b-0182-4299-9cbd-163162240f73",
+    "type": "CURRENT-ACCOUNT",
+    "balance": 26822.393094209197,
     "customerId": 1
   }
 ]
@@ -46,8 +46,8 @@ HTTP 200
 ### GET /EBANK-SERVICE/accounts/{id} : le compte est enrichi avec le client (appel Feign)
 HTTP 200
 {
-  "id": "7be1a3f1-7cf0-4118-98a9-b4e4428d6f05",
-  "balance": 11955.167692142251,
+  "id": "ecc08e1c-8b73-4bc8-bc47-c766f12911d0",
+  "balance": 9421.180670130161,
   "customer": {
     "id": 1,
     "name": "Acil",
@@ -100,13 +100,13 @@ HTTP 200
   }
 ]
 
-### ebank-service / getBankAccountById(7be1a3f1)...
+### ebank-service / getBankAccountById(ecc08e1c)...
 HTTP 200
 {
-  "id": "7be1a3f1-7cf0-4118-98a9-b4e4428d6f05",
-  "createdAt": "2026-12-26T11:53:45.845Z",
-  "balance": 11955.167692142251,
-  "type": "SAVING-ACCOUNT",
+  "id": "ecc08e1c-8b73-4bc8-bc47-c766f12911d0",
+  "createdAt": "2026-12-26T13:37:40.462Z",
+  "balance": 9421.180670130161,
+  "type": "CURRENT-ACCOUNT",
   "customerId": 1,
   "customer": {
     "id": 1,

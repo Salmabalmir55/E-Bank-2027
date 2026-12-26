@@ -11,8 +11,8 @@ import {Forbidden} from './forbidden';
 import {roleGuard} from './auth/role-guard';
 
 export const routes: Routes = [
-  {path : "accounts", component : Accounts},
-  {path : "bot", component : BotUi},
+  {path : "accounts", component : Accounts, canActivate: [roleGuard], data: {role: 'ADVISOR'}},
+  {path : "bot", component : BotUi, canActivate: [roleGuard], data: {role: 'ADVISOR'}},
   {path : "credits/new", component : CreditNew, canActivate: [roleGuard], data: {role: 'CLIENT'}},
   {path : "credits/mine", component : CreditMine, canActivate: [roleGuard], data: {role: 'CLIENT'}},
   {path : "notifications", component : Notifications, canActivate: [roleGuard], data: {role: 'CLIENT'}},

@@ -7,7 +7,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @Configuration
 public class CreditMcpConfig {
@@ -27,17 +29,19 @@ public class CreditMcpConfig {
     }
 
     /**
-     * Ajoute la cle de service, et seulement pour le serveur MCP de credit (les autres serveurs MCP
-     * ne la recoivent jamais).
+     * Ajoute la cle de service aux appels vers les serveurs MCP de l'application (clients, comptes,
+     * credit), qui sont tous proteges. Aucun autre serveur ne la recoit.
      */
     @Bean
-    McpSyncHttpClientRequestCustomizer creditServiceKey(
+    McpSyncHttpClientRequestCustomizer serviceKeyForOwnMcpServers(
+            @Value("${spring.ai.mcp.client.streamable-http.connections.customer.url}") String customerUrl,
+            @Value("${spring.ai.mcp.client.streamable-http.connections.ebank.url}") String ebankUrl,
             @Value("${spring.ai.mcp.client.streamable-http.connections.credit.url}") String creditUrl,
             @Value("${ebank.credit.service-key:}") String serviceKey) {
-        URI credit = URI.create(creditUrl);
+        List<URI> own = Stream.of(customerUrl, ebankUrl, creditUrl).map(URI::create).toList();
         return (builder, method, endpoint, body, context) -> {
-            boolean sameServer = endpoint.getHost().equals(credit.getHost()) && endpoint.getPort() == credit.getPort();
-            if (sameServer && !serviceKey.isBlank()) {
+            boolean ownServer = own.stream().anyMatch(u -> endpoint.getHost().equals(u.getHost()) && endpoint.getPort() == u.getPort());
+            if (ownServer && !serviceKey.isBlank()) {
                 builder.header("X-Service-Key", serviceKey);
             }
         };

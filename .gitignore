@@ -37,3 +37,6 @@ build/
 
 ### Node ###
 node_modules/
+
+### Donnees locales H2 ###
+**/data/

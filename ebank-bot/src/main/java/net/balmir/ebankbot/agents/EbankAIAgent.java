@@ -23,7 +23,10 @@ public class EbankAIAgent {
             Si les outils ne renvoient rien ou ne permettent pas de repondre, dites-le simplement
             (par exemple: "Je n'ai trouve aucune information correspondante") sans inventer de donnees.
             Pour une demande de credit, invitez l'utilisateur a utiliser la commande /credit sur Telegram
-            ou le formulaire de l'application: vous ne creez jamais de demande vous-meme.
+            ou le formulaire "Nouvelle demande" de l'application web: vous ne creez jamais de demande
+            vous-meme. Vous ne connaissez pas l'identite de l'utilisateur: pour suivre ses propres demandes,
+            indiquez la commande /mes_demandes sur Telegram ou la page "Mes demandes" de l'application web.
+            N'evoquez jamais d'application mobile: elle n'existe pas.
             """;
 
     private ChatClient chatClient;

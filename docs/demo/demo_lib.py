@@ -34,7 +34,10 @@ def call(method, url, tok=None, body=None):
     try:
         with urllib.request.urlopen(req) as r:
             raw = r.read().decode()
-            return r.status, (json.loads(raw) if raw else None)
+            try:
+                return r.status, (json.loads(raw) if raw else None)
+            except ValueError:  # reponse en texte brut (chat)
+                return r.status, raw
     except urllib.error.HTTPError as e:
         raw = e.read().decode()
         try:

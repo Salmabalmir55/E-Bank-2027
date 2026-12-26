@@ -53,9 +53,12 @@ automatiquement. Les topics Kafka sont créés par `credit-service` au démarrag
 
 ### 2. Clé de service du bot
 
-Le bot n'a pas de jeton utilisateur : il appelle le serveur MCP de `credit-service` avec
-une clé partagée. **La même valeur doit être définie pour `credit-service` et
-`ebank-bot`** ; si elle est vide, le serveur MCP refuse tout (fermé par défaut).
+Le bot n'a pas de jeton utilisateur : il appelle les serveurs MCP de `customer-service`,
+`ebank-service` et `credit-service` avec une clé partagée, et `ebank-service` s'en sert pour
+appeler `customer-service`. **La même valeur doit être définie pour ces quatre services et
+pour `ebank-bot`** ; si elle est vide, les serveurs MCP refusent tout (fermé par défaut).
+Les API REST des clients et des comptes et le chat web exigent un jeton Keycloak de conseiller
+(`conseiller1`).
 
 ```powershell
 $env:BOT_SERVICE_KEY = "une-valeur-secrete-de-votre-choix"
@@ -106,7 +109,8 @@ modèle : `application-secrets.properties.example`). **Ne jamais commiter de cl�
 Discord : `DISCORD_ENABLED=true` + `DISCORD_TOKEN`. Autres variables : `AI_MODEL`,
 `AI_BASE_URL`, `CUSTOMER_MCP_URL`, `ACCOUNT_MCP_URL`, `CREDIT_MCP_URL`.
 
-Chat HTTP : `GET http://localhost:8058/chat?query=Bonjour`
+Chat HTTP (jeton conseiller requis) : `GET http://localhost:9999/EBANK-BOT/chat?query=Bonjour`
+Nom du bot Telegram : `TELEGRAM_USERNAME` (par défaut `Ebank50bot`).
 
 ### Tests
 
