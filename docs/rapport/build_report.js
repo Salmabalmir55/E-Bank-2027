@@ -259,7 +259,7 @@ add(h1("7. Sécurité"),
 // 8 -----------------------------------------------------------------
 add(h1("8. Démonstration"),
   para("La démonstration a été jouée en local les 25 et 26 décembre 2026, avec l'infrastructure Docker (PostgreSQL, Kafka, Keycloak), les services Java et le front Angular, sur des données fictives. Les comptes utilisés sont ceux du realm de démonstration (annexe B). Les captures d'écran proviennent de l'application réellement lancée ; les extraits de journaux sont la sortie brute des scripts du dossier docs/demo."),
-  note("Deux précisions", "Le dialogue Telegram du crédit a été simulé : les appels MCP présentés sont ceux que le bot envoie à credit-service (même serveur, même clé de service), émis par un script, sans échange de messages dans l'application Telegram. Le chatbot, en revanche, a été exécuté avec un vrai modèle de langage (Groq) : ses réponses, obtenues par l'API HTTP et par l'interface Angular, sont présentées à la section 8.9."),
+  note("Deux précisions", "Les sections 8.4 à 8.7 ont été jouées avec un script qui reproduit les appels MCP du bot à credit-service (même serveur, même clé de service), sans application Telegram. Un essai réel, avec le bot Telegram et un téléphone, est décrit à la section 8.12. Le chatbot a été exécuté avec un vrai modèle de langage (Groq) : ses réponses, obtenues par l'API HTTP et par l'interface Angular, sont présentées à la section 8.9."),
   spacer());
 
 add(h2("8.1 Socle backend : passerelle, comptes et résilience"),
@@ -438,6 +438,24 @@ add(h2("8.11 Persistance et outbox Kafka"),
     "  1 | CR-20261226-YZG98L |        1 | t",
   ]));
 
+add(h2("8.12 Essai réel avec Telegram"),
+  para("Le bot a ensuite été lancé avec son vrai jeton, depuis l'environnement de développement (IntelliJ), et utilisé depuis un téléphone. Les constats ci-dessous viennent des réponses du serveur et ont été relevés après les échanges."),
+  bullet([{ t: "Chat libre refusé, puis autorisé. ", bold: true }, "Le premier message est refusé et affiche l'identifiant du chat, comme prévu par la liste blanche (section 10.1). Après l'ajout de cet identifiant à la configuration, le même message obtient une réponse issue des outils MCP."]),
+  bullet([{ t: "Liaison du compte. ", bold: true }, "Le code généré dans Angular par client1 a été envoyé au bot avec /lier. Le serveur confirme ensuite la liaison (GET /telegram/status : linked = true)."]),
+  bullet([{ t: "Dépôt de crédit. ", bold: true }, "Après /credit, un montant de 15 000, une durée de 36 mois et la confirmation « oui », le bot a renvoyé une référence. La demande existe côté serveur, avec le canal TELEGRAM, et apparaît dans l'espace de client1 comme dans celui du conseiller."]),
+  bullet([{ t: "Décision et notification. ", bold: true }, "Le conseiller a accepté la demande avec un motif ; la notification est arrivée dans l'espace de client1."]),
+  ...code([
+    "### client1 - GET /credits/mine (extrait)",
+    "CR-20261226-9ZK8WV   15000.0   36 mois   PENDING    TELEGRAM",
+    "",
+    "### conseiller1 - POST /credits/CR-20261226-9ZK8WV/decision",
+    "HTTP 200   status: ACCEPTED   decisionReason: Dossier complet, revenus suffisants",
+    "",
+    "### client1 - GET /notifications/mine (extrait)",
+    "CR-20261226-9ZK8WV   ACCEPTED   Votre demande de credit CR-20261226-9ZK8WV a ete acceptee. Motif : ...",
+  ]),
+  para("Ce test n'a pas été filmé et le rapport ne reproduit pas la conversation Telegram : seules les traces côté serveur sont présentées. Discord n'a pas été testé avec des messages."));
+
 // 9 -----------------------------------------------------------------
 add(h1("9. Tests automatisés"),
   para("Tous les modules ont été testés avec Maven : 90 tests, aucun échec ni erreur. Les modules discovery-service et gateway-service n'ont que le test de chargement de contexte, qui passe."),
@@ -463,17 +481,17 @@ add(h1("10. Limites et perspectives"),
   bullet([{ t: "Base H2 sur fichier. ", bold: true }, "Les clients et les comptes survivent aux redémarrages, mais H2 en fichier ne convient pas à la production : une base PostgreSQL, comme pour le crédit, serait préférable. Les comptes de démonstration ont toujours des types et des soldes aléatoires."]),
   h2("10.3 Chatbot et canaux"),
   bullet([{ t: "Réponses du modèle non déterministes. ", bold: true }, "Les réponses ont été vérifiées sur quelques questions (clients, comptes, soldes, refus de créer un crédit, tentative de détournement du prompt). Le modèle peut se tromper ou mal formuler. C'est la raison pour laquelle le dépôt de crédit passe par un dialogue sans modèle."]),
-  bullet([{ t: "Telegram et Discord : échanges réels non démontrés. ", bold: true }, "Le jeton Telegram a été validé auprès de l'API Telegram, et le bot Discord s'est connecté à un serveur, mais aucun échange de messages réel n'est présenté. Le dialogue de crédit est une machine à états couverte par 16 tests unitaires, et le serveur MCP a été exercé directement."]),
+  bullet([{ t: "Discord non testé avec des messages. ", bold: true }, "Le bot Discord s'est connecté à un serveur, mais aucun échange n'est présenté. Telegram a été testé en réel (section 8.12), sans capture de la conversation dans ce rapport. Le dialogue de crédit est aussi couvert par 16 tests unitaires."]),
   bullet([{ t: "Reconnexion MCP. ", bold: true }, "Observé pendant les essais : si un service MCP est redémarré alors que le bot tourne, le bot garde une session périmée et répond qu'il n'a trouvé aucune information, jusqu'à son propre redémarrage. Le bot doit aussi être lancé après les services qu'il interroge, sinon il s'arrête au démarrage."]),
   h2("10.4 Tests et versions"),
   bullet([{ t: "Pas de test de bout en bout automatisé. ", bold: true }, "La démonstration a été jouée à la main et par scripts. Les tests automatiques sont des tests de service ou de couche web."]),
   bullet([{ t: "Versions différentes. ", bold: true }, "ebank-bot reste sur Spring Boot 3.5 et Spring AI 1.1, alors que les autres services utilisent Spring Boot 4.1 et Spring AI 2.0. Les bibliothèques Telegram et Discord utilisées n'ont pas été vérifiées avec Spring Boot 4, et la migration n'a pas été tentée."]),
   h2("10.5 Pistes"),
-  para("Réserver Telegram et Discord aux utilisateurs autorisés, relier les utilisateurs Keycloak aux clients du socle (identifiant de client dans le jeton), journal d'audit alimenté par un second consommateur Kafka, traçage distribué du dépôt Telegram jusqu'au service de crédit, et alignement des versions de ebank-bot."));
+  para("Relier la liste blanche de Telegram et Discord aux rôles Keycloak, relier les utilisateurs Keycloak aux clients du socle (identifiant de client dans le jeton), journal d'audit alimenté par un second consommateur Kafka, traçage distribué du dépôt Telegram jusqu'au service de crédit, et alignement des versions de ebank-bot."));
 
 // 11 ----------------------------------------------------------------
 add(h1("11. Conclusion"),
-  para("Le projet réunit un socle de micro-services Spring Cloud (annuaire, passerelle, clients, comptes), un chatbot qui exploite ces services par le protocole MCP, un front Angular et un module de demande de crédit sécurisé. La démonstration a vérifié le socle (routes dynamiques, repli du circuit breaker), les outils MCP, les deux modes de dépôt d'un même client, le traitement par le conseiller, la mise à jour du tableau de bord et de l'espace client, l'isolation des clients, et l'absence de doublon lors d'un rejeu d'événement. Le chatbot a été exécuté avec un vrai modèle de langage et répond à partir des données réelles. Le socle et le chat web sont désormais protégés par Keycloak, les données du socle sont conservées et les événements Kafka ne sont plus perdus en cas de panne. Les principaux axes d'amélioration sont la protection du chat sur Telegram et Discord et la démonstration d'échanges réels sur ces canaux."));
+  para("Le projet réunit un socle de micro-services Spring Cloud (annuaire, passerelle, clients, comptes), un chatbot qui exploite ces services par le protocole MCP, un front Angular et un module de demande de crédit sécurisé. La démonstration a vérifié le socle (routes dynamiques, repli du circuit breaker), les outils MCP, les deux modes de dépôt d'un même client, le traitement par le conseiller, la mise à jour du tableau de bord et de l'espace client, l'isolation des clients, et l'absence de doublon lors d'un rejeu d'événement. Le chatbot a été exécuté avec un vrai modèle de langage et répond à partir des données réelles. Le socle et le chat web sont désormais protégés par Keycloak, les données du socle sont conservées et les événements Kafka ne sont plus perdus en cas de panne. Telegram a été éprouvé en réel pour la liaison et le dépôt. Les principaux axes d'amélioration sont la démonstration de Discord et le lien entre les utilisateurs Keycloak et les clients du socle."));
 
 // Annexes ----------------------------------------------------------
 add(new Paragraph({ children: [new PageBreak()] }),
