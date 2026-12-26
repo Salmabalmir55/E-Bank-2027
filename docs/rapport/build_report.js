@@ -13,7 +13,7 @@ const NAVY = "1F3A5F", BLUE = "2E75B6", GREYBG = "F3F4F6";
 const W = 9412; // largeur utile A4 (DXA), marges 2,2 cm
 
 // Numerotation des figures: ordre d'apparition, verifie a la construction.
-const FIG_ORDER = ["ARCH", "E7", "D1", "E8", "D3", "D4", "D5", "D2", "PARC", "E1", "E2", "E3", "A0", "A1", "A2", "A3", "C1", "C2", "C3", "C4", "B1", "B2", "B3", "E4", "E5", "E9", "E6"];
+const FIG_ORDER = ["ARCH", "E7", "D1", "E8", "D3", "D4", "D5", "D2", "PARC", "E1", "E2", "E3", "A0", "A1", "A2", "A3", "C1", "C2", "C3", "C4", "B1", "B2", "B3", "E4", "E5", "F1", "F2", "F3", "F4", "F5", "E6"];
 const F = (k) => { const i = FIG_ORDER.indexOf(k); if (i < 0) throw new Error("figure inconnue " + k); return "figure " + (i + 1); };
 let figCount = 0, tabN = 0;
 
@@ -450,7 +450,7 @@ add(h2("8.11 Persistance et outbox Kafka"),
   ...shot("E5", "E5-outbox-postgres.png", "Table outbox et notifications dans PostgreSQL", 540));
 
 add(h2("8.12 Essai réel avec Telegram"),
-  para("Le bot a ensuite été lancé avec son vrai jeton, depuis l'environnement de développement (IntelliJ), et utilisé depuis un téléphone. Les constats ci-dessous viennent des réponses du serveur et ont été relevés après les échanges."),
+  para("Le bot a ensuite été lancé avec son vrai jeton, depuis l'environnement de développement (IntelliJ), et utilisé depuis un téléphone. Les captures des figures 26 à 28 montrent la conversation, et les constats ci-dessous ont été relevés côté serveur après les échanges."),
   bullet([{ t: "Chat libre refusé, puis autorisé. ", bold: true }, "Le premier message est refusé et affiche l'identifiant du chat, comme prévu par la liste blanche (section 10.1). Après l'ajout de cet identifiant à la configuration, le même message obtient une réponse issue des outils MCP."]),
   bullet([{ t: "Liaison du compte. ", bold: true }, "Le code généré dans Angular par client1 a été envoyé au bot avec /lier. Le serveur confirme ensuite la liaison (GET /telegram/status : linked = true)."]),
   bullet([{ t: "Dépôt de crédit. ", bold: true }, "Après /credit, un montant de 15 000, une durée de 36 mois et la confirmation « oui », le bot a renvoyé une référence. La demande existe côté serveur, avec le canal TELEGRAM, et apparaît dans l'espace de client1 comme dans celui du conseiller."]),
@@ -465,9 +465,13 @@ add(h2("8.12 Essai réel avec Telegram"),
     "### client1 - GET /notifications/mine (extrait)",
     "CR-20261226-9ZK8WV   ACCEPTED   Votre demande de credit CR-20261226-9ZK8WV a ete acceptee. Motif : ...",
   ]),
-  bullet([{ t: "Discord. ", bold: true }, "Le premier message d'un conseiller non autorisé est refusé avec son identifiant Discord ; après ajout à la liste blanche, la question « liste des clients » obtient le tableau des trois clients (Acil, Celia, Tasnim) issu des outils MCP. Un premier essai avait reçu une salutation générique : le bot ne demandait pas l'intent MESSAGE_CONTENT à Discord et recevait des messages vides. La propriété discord.gateway-intents corrige cela (l'option doit aussi être activée dans le portail développeur)."]),
-  ...shot("E9", "E9-discord-liste-clients.png", "Réponse du bot sur Discord à « liste des clients »", 520),
-  para("Ces essais n'ont pas été filmés et le rapport ne reproduit pas les conversations : seules les traces côté serveur et la réponse de Discord sont décrites."));
+  ...shot("F1", "F1-telegram-liaison-et-depot.png", "Telegram : chat autorisé, liaison du compte avec /lier et début du dépôt avec /credit", 330),
+  ...shot("F2", "F2-telegram-recapitulatif-confirmation.png", "Telegram : récapitulatif, confirmation « Oui » et référence reçue", 330),
+  ...shot("F3", "F3-telegram-mes-demandes.png", "Telegram : historique renvoyé par /mes_demandes, avec statuts et motifs", 330),
+  para("Un détail à corriger apparaît sur ces captures : la commande tapée « /mes demandes » (avec une espace) n'est pas reconnue comme une commande. Elle part au modèle de langage, qui répond en indiquant la bonne commande avec des astérisques Markdown affichés tels quels dans Telegram. La commande exacte /mes_demandes fonctionne."),
+  bullet([{ t: "Discord. ", bold: true }, "Le premier message d'un conseiller non autorisé est refusé avec son identifiant Discord ; après ajout à la liste blanche, les questions « liste des clients » et « les comptes de la cliente Acil » obtiennent des réponses issues des outils MCP (figures 29 et 30). Un premier essai avait reçu une salutation générique : le bot ne demandait pas l'intent MESSAGE_CONTENT à Discord et recevait des messages vides. La propriété discord.gateway-intents corrige cela (l'option doit aussi être activée dans le portail développeur)."]),
+  ...shot("F4", "F4-discord-liste-clients.png", "Discord : liste des clients", 540),
+  ...shot("F5", "F5-discord-comptes-cliente.png", "Discord : comptes de la cliente Acil", 540));
 
 // 9 -----------------------------------------------------------------
 add(h1("9. Tests automatisés"),
@@ -495,7 +499,7 @@ add(h1("10. Limites et perspectives"),
   bullet([{ t: "Base H2 sur fichier. ", bold: true }, "Les clients et les comptes survivent aux redémarrages, mais H2 en fichier ne convient pas à la production : une base PostgreSQL, comme pour le crédit, serait préférable. Les comptes de démonstration ont toujours des types et des soldes aléatoires."]),
   h2("10.3 Chatbot et canaux"),
   bullet([{ t: "Réponses du modèle non déterministes. ", bold: true }, "Les réponses ont été vérifiées sur quelques questions (clients, comptes, soldes, refus de créer un crédit, tentative de détournement du prompt). Le modèle peut se tromper ou mal formuler. C'est la raison pour laquelle le dépôt de crédit passe par un dialogue sans modèle."]),
-  bullet([{ t: "Essais réels sans capture dans le rapport. ", bold: true }, "Telegram et Discord ont été testés en réel (section 8.12), mais les conversations ne sont pas reproduites. Le dialogue de crédit est aussi couvert par 16 tests unitaires."]),
+  bullet([{ t: "Commande mal saisie. ", bold: true }, "Une commande tapée avec une espace (« /mes demandes ») est traitée par le modèle de langage et non par le dialogue déterministe ; sa réponse peut contenir du Markdown non rendu par Telegram. Les essais réels sur Telegram et Discord sont montrés à la section 8.12 ; le dialogue de crédit est aussi couvert par 16 tests unitaires."]),
   bullet([{ t: "Reconnexion MCP. ", bold: true }, "Observé pendant les essais : si un service MCP est redémarré alors que le bot tourne, le bot garde une session périmée et répond qu'il n'a trouvé aucune information, jusqu'à son propre redémarrage. Le bot doit aussi être lancé après les services qu'il interroge, sinon il s'arrête au démarrage."]),
   h2("10.4 Tests et versions"),
   bullet([{ t: "Pas de test de bout en bout automatisé. ", bold: true }, "La démonstration a été jouée à la main et par scripts. Les tests automatiques sont des tests de service ou de couche web."]),
