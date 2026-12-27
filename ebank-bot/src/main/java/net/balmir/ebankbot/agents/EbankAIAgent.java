@@ -36,7 +36,7 @@ public class EbankAIAgent {
         this.chatClient = chatClient
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
-                .defaultToolCallbacks(tools)
+                .defaultToolCallbacks(new RetryingToolCallbackProvider(tools))
                 .build();
     }
     public String chat(Prompt prompt){
