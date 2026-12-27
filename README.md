@@ -189,21 +189,6 @@ démonstration locales, à ne jamais réutiliser ailleurs.
 Rejouer le même événement `credit.request.decided` (même `eventId`) : une seule
 notification est stockée, les doublons sont ignorés et le service reste actif.
 
-### Vidéo de démonstration
-
-Le dossier [`docs/demo/video/`](docs/demo/video/) contient tout ce qu'il faut pour
-préparer, enregistrer ou reconstruire la vidéo :
-
-- [`DEMO_VIDEO_GUIDE.md`](docs/demo/video/DEMO_VIDEO_GUIDE.md) : checklist, storyboard
-  scène par scène (double dépôt, dépôt Telegram interrompu, espace conseiller, sécurité,
-  résilience Kafka et idempotence, extension) et voix-off ;
-- `demo_commands.ps1` / `demo_commands.sh` : commandes à copier pendant l'enregistrement
-  (contrôles de sécurité, arrêt et redémarrage des notifications, rejeu d'événement) ;
-- `demo_angular.spec.ts` : parcours Angular rejouable avec Playwright (non exécuté) ;
-- `build_video.py` : monte `E-Bank-demo.mp4` (sans voix ni sous-titres) à partir des
-  captures de `frames/` et des sorties réelles de `logs/` (`pip install imageio imageio-ffmpeg pillow`).
-  Le fichier MP4 n'est pas versionné (il est dans `.gitignore`).
-
 ## Captures d'écran
 
 | | |
