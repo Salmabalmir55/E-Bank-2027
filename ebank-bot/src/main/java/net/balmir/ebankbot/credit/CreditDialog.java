@@ -65,9 +65,13 @@ public class CreditDialog {
         if (lower.startsWith("/lier") || lower.startsWith("/link")) {
             return Optional.of(link(chatId, text));
         }
-        if (lower.startsWith("/mes_demandes") || lower.startsWith("/suivi")) {
+        // Tolere "/mes demandes" (espace ou tiret) et, hors depot en cours, "mes demandes" sans barre oblique.
+        boolean mesDemandes = lower.startsWith("/mes_demandes") || lower.matches("^/mes[ -]demandes\\b.*")
+                || (session == null && lower.matches("^mes[ _-]demandes\\s*$"));
+        if (mesDemandes || lower.startsWith("/suivi")) {
             // Lecture seule: ne perturbe pas un depot en cours.
-            return Optional.of(track(chatId, text));
+            String command = mesDemandes && !lower.startsWith("/mes_demandes") ? "/mes_demandes" : text;
+            return Optional.of(track(chatId, command));
         }
         if (lower.equals("/credit") || lower.equals("/demande")) {
             sessions.put(chatId, new Session(Step.ASK_AMOUNT, null, null, null, now));

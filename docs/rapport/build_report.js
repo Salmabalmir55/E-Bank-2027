@@ -100,7 +100,7 @@ const cover = [
   new Paragraph({ spacing: { after: 1800 }, children: [run("Travail encadré par Pr. Mohamed YOUSSFI", { size: 24 })] }),
   new Paragraph({ spacing: { after: 60 }, children: [run("Réalisé par : ", { size: 24, bold: true }), run("Salma BALMIR", { size: 24 })] }),
   new Paragraph({ spacing: { after: 60 }, children: [run("Dépôt du projet : ", { size: 24, bold: true }), run("github.com/Salmabalmir55/E-Bank-2027", { size: 24 })] }),
-  new Paragraph({ spacing: { after: 60 }, children: [run("Date : ", { size: 24, bold: true }), run("26 décembre 2026", { size: 24 })] }),
+  new Paragraph({ spacing: { after: 60 }, children: [run("Date : ", { size: 24, bold: true }), run("27 décembre 2026", { size: 24 })] }),
 ];
 
 // ------------------------------------------------------------------ corps
@@ -449,7 +449,7 @@ add(h2("8.11 Persistance et outbox Kafka"),
   ...shot("E4", "E4-kafka-topics-evenements.png", "Topics Kafka et événement credit.request.decided", 560),
   ...shot("E5", "E5-outbox-postgres.png", "Table outbox et notifications dans PostgreSQL", 540));
 
-add(h2("8.12 Essai réel avec Telegram"),
+add(h2("8.12 Essais réels avec Telegram et Discord"),
   para("Le bot a ensuite été lancé avec son vrai jeton, depuis l'environnement de développement (IntelliJ), et utilisé depuis un téléphone. Les captures des figures 26 à 28 montrent la conversation, et les constats ci-dessous ont été relevés côté serveur après les échanges."),
   bullet([{ t: "Chat libre refusé, puis autorisé. ", bold: true }, "Le premier message est refusé et affiche l'identifiant du chat, comme prévu par la liste blanche (section 10.1). Après l'ajout de cet identifiant à la configuration, le même message obtient une réponse issue des outils MCP."]),
   bullet([{ t: "Liaison du compte. ", bold: true }, "Le code généré dans Angular par client1 a été envoyé au bot avec /lier. Le serveur confirme ensuite la liaison (GET /telegram/status : linked = true)."]),
@@ -468,21 +468,21 @@ add(h2("8.12 Essai réel avec Telegram"),
   ...shot("F1", "F1-telegram-liaison-et-depot.png", "Telegram : chat autorisé, liaison du compte avec /lier et début du dépôt avec /credit", 330),
   ...shot("F2", "F2-telegram-recapitulatif-confirmation.png", "Telegram : récapitulatif, confirmation « Oui » et référence reçue", 330),
   ...shot("F3", "F3-telegram-mes-demandes.png", "Telegram : historique renvoyé par /mes_demandes, avec statuts et motifs", 330),
-  para("Un détail à corriger apparaît sur ces captures : la commande tapée « /mes demandes » (avec une espace) n'est pas reconnue comme une commande. Elle part au modèle de langage, qui répond en indiquant la bonne commande avec des astérisques Markdown affichés tels quels dans Telegram. La commande exacte /mes_demandes fonctionne."),
+  para("Un détail est apparu sur ces captures : la commande tapée « /mes demandes » (avec une espace) n'était pas reconnue. Elle partait au modèle de langage, qui répondait avec des astérisques Markdown affichés tels quels dans Telegram. Le dialogue accepte désormais « /mes demandes », « /mes-demandes » et « mes demandes » (un test unitaire couvre ces variantes) ; la correction a été faite après la capture."),
   bullet([{ t: "Discord. ", bold: true }, "Le premier message d'un conseiller non autorisé est refusé avec son identifiant Discord ; après ajout à la liste blanche, les questions « liste des clients » et « les comptes de la cliente Acil » obtiennent des réponses issues des outils MCP (figures 29 et 30). Un premier essai avait reçu une salutation générique : le bot ne demandait pas l'intent MESSAGE_CONTENT à Discord et recevait des messages vides. La propriété discord.gateway-intents corrige cela (l'option doit aussi être activée dans le portail développeur)."]),
   ...shot("F4", "F4-discord-liste-clients.png", "Discord : liste des clients", 540),
   ...shot("F5", "F5-discord-comptes-cliente.png", "Discord : comptes de la cliente Acil", 540));
 
 // 9 -----------------------------------------------------------------
 add(h1("9. Tests automatisés"),
-  para("Tous les modules ont été testés avec Maven : 90 tests, aucun échec ni erreur. Les modules discovery-service et gateway-service n'ont que le test de chargement de contexte, qui passe."),
+  para("Tous les modules ont été testés avec Maven : 91 tests, aucun échec ni erreur. Les modules discovery-service et gateway-service n'ont que le test de chargement de contexte, qui passe."),
   ...shot("E6", "E6-tests-par-module.png", "Résultat des tests Maven par module (rapports Surefire)", 500),
   ...table([3000, 4712, 1700], ["Module", "Classes de test", "Tests"], [
     ["credit-service", "CreditDecisionTest, CreditEventsTest (dont panne de Kafka et reprise de l'outbox), CreditRequestServiceTest, CreditSecurityTest, DashboardTest, CreditMcpToolsTest, TelegramServiceTest", "44 réussis"],
     ["customer-service", "CustomerSecurityTest (accès refusé sans jeton, clé de service, rôles), chargement du contexte", "6 réussis"],
     ["ebank-service", "EbankSecurityTest (idem), chargement du contexte", "6 réussis"],
     ["notification-service", "NotificationSecurityTest, NotificationServiceTest (dont rejeu et traitement parallèle)", "9 réussis"],
-    ["ebank-bot", "CreditDialogTest (machine à états du dialogue), EbankAIAgentPromptTest, ChatAccessPolicyTest (liste blanche), chargement du contexte", "23 réussis"],
+    ["ebank-bot", "CreditDialogTest (machine à états du dialogue), EbankAIAgentPromptTest, ChatAccessPolicyTest (liste blanche), chargement du contexte", "24 réussis"],
     ["discovery-service, gateway-service", "Chargement du contexte", "2 réussis"],
   ], "Résultats des tests Maven"),
   para("Le test de contexte de ebank-bot ne contacte plus les autres services : le client MCP est configuré pour ne pas s'initialiser au chargement du contexte (spring.ai.mcp.client.initialized=false)."));
@@ -499,8 +499,8 @@ add(h1("10. Limites et perspectives"),
   bullet([{ t: "Base H2 sur fichier. ", bold: true }, "Les clients et les comptes survivent aux redémarrages, mais H2 en fichier ne convient pas à la production : une base PostgreSQL, comme pour le crédit, serait préférable. Les comptes de démonstration ont toujours des types et des soldes aléatoires."]),
   h2("10.3 Chatbot et canaux"),
   bullet([{ t: "Réponses du modèle non déterministes. ", bold: true }, "Les réponses ont été vérifiées sur quelques questions (clients, comptes, soldes, refus de créer un crédit, tentative de détournement du prompt). Le modèle peut se tromper ou mal formuler. C'est la raison pour laquelle le dépôt de crédit passe par un dialogue sans modèle."]),
-  bullet([{ t: "Commande mal saisie. ", bold: true }, "Une commande tapée avec une espace (« /mes demandes ») est traitée par le modèle de langage et non par le dialogue déterministe ; sa réponse peut contenir du Markdown non rendu par Telegram. Les essais réels sur Telegram et Discord sont montrés à la section 8.12 ; le dialogue de crédit est aussi couvert par 16 tests unitaires."]),
-  bullet([{ t: "Reconnexion MCP. ", bold: true }, "Observé pendant les essais : si un service MCP est redémarré alors que le bot tourne, le bot garde une session périmée et répond qu'il n'a trouvé aucune information, jusqu'à son propre redémarrage. Le bot doit aussi être lancé après les services qu'il interroge, sinon il s'arrête au démarrage."]),
+  bullet([{ t: "Texte libre sur Telegram. ", bold: true }, "Seules les commandes connues (/lier, /credit, /mes_demandes et leurs variantes) passent par le dialogue déterministe ; tout autre texte part au modèle de langage, dont la réponse peut contenir du Markdown non rendu par Telegram. Les essais réels sur Telegram et Discord sont montrés à la section 8.12 ; le dialogue de crédit est aussi couvert par 17 tests unitaires."]),
+  bullet([{ t: "Reconnexion MCP. ", bold: true }, "Les serveurs MCP sont maintenant contactés à la première question et non plus au démarrage (spring.ai.mcp.client.initialized=false) : le bot démarre même si un service est absent, ce qui a été vérifié avec des serveurs injoignables puis avec les vrais serveurs (la liste des clients est renvoyée). Observé auparavant : si un service MCP est redémarré alors que le bot tourne, le bot a gardé une session périmée jusqu'à son propre redémarrage ; ce cas n'a pas été rejoué après ce changement."]),
   h2("10.4 Tests et versions"),
   bullet([{ t: "Pas de test de bout en bout automatisé. ", bold: true }, "La démonstration a été jouée à la main et par scripts. Les tests automatiques sont des tests de service ou de couche web."]),
   bullet([{ t: "Versions différentes. ", bold: true }, "ebank-bot reste sur Spring Boot 3.5 et Spring AI 1.1, alors que les autres services utilisent Spring Boot 4.1 et Spring AI 2.0. Les bibliothèques Telegram et Discord utilisées n'ont pas été vérifiées avec Spring Boot 4, et la migration n'a pas été tentée."]),
@@ -515,6 +515,7 @@ add(h1("11. Conclusion"),
 add(new Paragraph({ children: [new PageBreak()] }),
   h1("Annexe A. Lancement du projet"),
   para("Les commandes se lancent depuis la racine du dépôt (Java 21, Node.js et Docker Desktop requis). Le README du dépôt détaille toutes les variables de configuration."),
+  para("Sous IntelliJ, le dossier .run/ contient une configuration de lancement par service et une configuration composée « 1 - Services (sans le bot) » ; le bot se lance en dernier. Il faut définir BOT_SERVICE_KEY (variable d'environnement utilisateur) avant de démarrer IntelliJ."),
   ...code([
     "docker compose up -d",
     "./infra/keycloak/import-realm.ps1          # une seule fois",

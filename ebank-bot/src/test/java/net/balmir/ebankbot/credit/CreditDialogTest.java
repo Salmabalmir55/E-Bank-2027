@@ -230,6 +230,13 @@ class CreditDialogTest {
     }
 
     @Test
+    void laCommandeDeSuiviEstTolereeAvecEspaceOuSansBarre() {
+        assertTrue(say(1, "/mes demandes").contains("/credit"));
+        assertTrue(say(1, "Mes demandes").contains("/credit"));
+        assertTrue(say(1, "/mes-demandes").contains("/credit"));
+    }
+
+    @Test
     void leSuiviNeCreeRienEtNInterrompPasUnDepotEnCours() {
         say(1, "/credit"); say(1, "20000"); say(1, "24");
 
