@@ -1,0 +1,62 @@
+Appel MCP myCreditRequests (ce que fait /mes_demandes) :
+{
+ "ok": true,
+ "message": "ok",
+ "requests": [
+  {
+   "reference": "CR-20261227-4H25F6",
+   "amount": 15000.0,
+   "durationMonths": 36,
+   "status": "PENDING",
+   "createdAt": "2026-12-27T21:56:04.164641Z",
+   "decidedAt": null,
+   "decisionReason": null
+  },
+  {
+   "reference": "CR-20261227-GHA52V",
+   "amount": 25000.0,
+   "durationMonths": 60,
+   "status": "PENDING",
+   "createdAt": "2026-12-27T21:55:45.437747Z",
+   "decidedAt": null,
+   "decisionReason": null
+  },
+  {
+   "reference": "CR-20261226-9ZK8WV",
+   "amount": 15000.0,
+   "durationMonths": 36,
+   "status": "ACCEPTED",
+   "createdAt": "2026-12-26T16:03:57.904409Z",
+   "decidedAt": "2026-12-26T16:04:36.307430Z",
+   "decisionReason": "Dossier complet, revenus suffisants"
+  },
+  {
+   "reference": "CR-20261226-WXT4HJ",
+   "amount": 9999.0,
+   "durationMonths": 18,
+   "status": "PENDING",
+   "createdAt": "2026-12-26T13:43:48.359483Z",
+   "decidedAt": null,
+   "decisionReason": null
+  },
+  {
+   "reference": "CR-20261226-YZG98L",
+   "amount": 12345.0,
+   "durationMonths": 30,
+   "status": "PENDING",
+   "createdAt": "2026-12-26T13:41:58.933574Z",
+   "decidedAt": null,
+   "decisionReason": null
+  },
+  {
+   "reference": "CR-20261225-S33RL2",
+   "amount": 8000.0,
+   "durationMonths": 24,
+   "status": "REFUSED",
+   "createdAt": "2026-12-25T23:23:07.012895Z",
+   "decidedAt": "2026-12-25T23:23:25.061129Z",
+   "decisionReason": "Capacite de remboursement insuffisante"
+  },
+  {
+   "reference": "CR-20261225-5KQWCY",
+   "amount": 2

@@ -1,0 +1,25 @@
+# nouvelle demande de client1 : CR-20261227-72A22Z (depot Angular)
+
+PS> Stop-Notifications
+notification-service arrete (PID 22572)
+
+# le conseiller decide pendant la panne
+POST /credits/CR-20261227-72A22Z/decision -> HTTP 200  statut=ACCEPTED
+PS> Compter les notifications de CR-20261227-72A22Z en base
+   notifications = 0   (service arrete : rien n'est consomme,
+   l'evenement attend dans Kafka)
+
+PS> Start-Notifications
+notification-service redemarre ...
+PS> Compter les notifications de CR-20261227-72A22Z en base
+   notifications = 1   (evenement rattrape apres redemarrage)
+
+PS> Replay-Evenement CR-20261227-72A22Z 2
+evenement lu : CR-20261227-72A22Z|{"eventId":"c14b8975-663e-4280-8563-aca246789cfe","type":"CREDIT_REQUEST_DECIDED"...
+2 republications du MEME evenement (meme eventId)
+PS> Compter les notifications de CR-20261227-72A22Z en base
+   notifications = 1   OK : aucun doublon
+
+PS> Logs-Notifications
+... NotificationService        : Evenement c14b8975-663e-4280-8563-aca246789cfe deja traite: ignore (rejeu)
+... NotificationService        : Evenement c14b8975-663e-4280-8563-aca246789cfe deja traite: ignore (rejeu)

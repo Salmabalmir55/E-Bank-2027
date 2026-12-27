@@ -1,0 +1,14 @@
+PS> Demo-Securite CR-20261227-GHA52V
+
+1) sans jeton : la demande est protegee
+   -> HTTP 401   (attendu: 401) OK
+2) le proprietaire (client1) lit sa demande
+   -> HTTP 200   (attendu: 200) OK
+3) un AUTRE client (client2) ne peut pas la lire
+   -> HTTP 403   (attendu: 403 ou 404) OK
+4) un client n'accede pas au tableau de bord
+   -> HTTP 403   (attendu: 403) OK
+5) un client ne peut pas decider
+   -> HTTP 403   (attendu: 403) OK
+6) le conseiller accede au tableau de bord
+   -> HTTP 200   (attendu: 200) OK
