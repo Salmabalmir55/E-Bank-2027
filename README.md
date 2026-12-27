@@ -51,6 +51,11 @@ sur <http://localhost:8180> :
 automatiquement. Les topics Kafka sont créés par `credit-service` au démarrage
 (3 partitions, `acks=all`, producteur idempotent).
 
+Pour relier un utilisateur Keycloak à un client du socle (claim `customer_id`, page
+« Mes comptes »), le realm importé le fait déjà ; sur un realm existant :
+`./infra/keycloak/link-customers.ps1`. Le parcours complet est rejoué par
+`python docs/demo/e2e_test.py` (pile démarrée, `BOT_SERVICE_KEY` défini).
+
 ### 2. Clé de service du bot
 
 Le bot n'a pas de jeton utilisateur : il appelle les serveurs MCP de `customer-service`,
