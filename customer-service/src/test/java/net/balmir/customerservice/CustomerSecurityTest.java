@@ -33,6 +33,17 @@ class CustomerSecurityTest {
     }
 
     @Test
+    void unClientVoitSaFicheGraceAuClaimCustomerId() throws Exception {
+        mvc.perform(get("/customers/me").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENT"))
+                        .jwt(j -> j.claim("customer_id", 1))))
+                .andExpect(status().isOk());
+        mvc.perform(get("/customers/me").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENT"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/customers/me").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADVISOR"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void leConseillerALAcces() throws Exception {
         mvc.perform(get("/customers").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADVISOR"))))
                 .andExpect(status().isOk());

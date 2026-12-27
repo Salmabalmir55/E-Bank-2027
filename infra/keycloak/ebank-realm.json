@@ -8,8 +8,14 @@
   "accessTokenLifespan": 1800,
   "roles": {
     "realm": [
-      { "name": "CLIENT", "description": "Client de la banque: depose et suit ses demandes de credit" },
-      { "name": "ADVISOR", "description": "Conseiller: traite les demandes et consulte le tableau de bord" }
+      {
+        "name": "CLIENT",
+        "description": "Client de la banque: depose et suit ses demandes de credit"
+      },
+      {
+        "name": "ADVISOR",
+        "description": "Conseiller: traite les demandes et consulte le tableau de bord"
+      }
     ]
   },
   "clients": [
@@ -22,12 +28,31 @@
       "directAccessGrantsEnabled": true,
       "protocol": "openid-connect",
       "rootUrl": "http://localhost:4200",
-      "redirectUris": ["http://localhost:4200/*"],
-      "webOrigins": ["http://localhost:4200"],
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:4200/*"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "customer_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "customer_id",
+            "claim.name": "customer_id",
+            "jsonType.label": "int",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -38,8 +63,21 @@
       "firstName": "Acil",
       "lastName": "Client",
       "email": "client1@ebank.local",
-      "credentials": [{ "type": "password", "value": "client123", "temporary": false }],
-      "realmRoles": ["CLIENT"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "client123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ],
+      "attributes": {
+        "customer_id": [
+          "1"
+        ]
+      }
     },
     {
       "username": "client2",
@@ -48,8 +86,21 @@
       "firstName": "Celia",
       "lastName": "Client",
       "email": "client2@ebank.local",
-      "credentials": [{ "type": "password", "value": "client123", "temporary": false }],
-      "realmRoles": ["CLIENT"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "client123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ],
+      "attributes": {
+        "customer_id": [
+          "2"
+        ]
+      }
     },
     {
       "username": "conseiller1",
@@ -58,8 +109,29 @@
       "firstName": "Tasnim",
       "lastName": "Conseiller",
       "email": "conseiller1@ebank.local",
-      "credentials": [{ "type": "password", "value": "conseiller123", "temporary": false }],
-      "realmRoles": ["ADVISOR"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "conseiller123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADVISOR"
+      ]
     }
-  ]
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"customer_id\", \"displayName\": \"Identifiant client\", \"validations\": {}, \"annotations\": {}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}]}"
+          ]
+        }
+      }
+    ]
+  }
 }

@@ -39,6 +39,19 @@ class EbankSecurityTest {
     }
 
     @Test
+    void unClientVoitSesComptesGraceAuClaimCustomerId() throws Exception {
+        mvc.perform(get("/accounts/mine").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENT"))
+                        .jwt(j -> j.claim("customer_id", 1))))
+                .andExpect(status().isOk());
+        // sans customer_id le compte n'est relie a aucun client: refus
+        mvc.perform(get("/accounts/mine").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENT"))))
+                .andExpect(status().isForbidden());
+        // le conseiller n'a pas de comptes personnels
+        mvc.perform(get("/accounts/mine").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADVISOR"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void laCleDeServiceDonneAcces() throws Exception {
         mvc.perform(get("/accounts").header("X-Service-Key", "test-service-key")).andExpect(status().isOk());
         mvc.perform(get("/accounts").header("X-Service-Key", "mauvaise-cle")).andExpect(status().isUnauthorized());

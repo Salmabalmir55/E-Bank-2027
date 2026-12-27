@@ -3,7 +3,7 @@ import {inject} from '@angular/core';
 import {from, switchMap} from 'rxjs';
 import {AuthService} from './auth';
 
-const PROTECTED_APIS = ['/CREDIT-SERVICE/', '/NOTIFICATION-SERVICE/', '/EBANK-SERVICE/', '/EBANK-BOT/'];
+const PROTECTED_APIS = ['/CREDIT-SERVICE/', '/NOTIFICATION-SERVICE/', '/EBANK-SERVICE/', '/CUSTOMER-SERVICE/', '/EBANK-BOT/'];
 
 /** Ajoute le jeton Bearer aux appels vers les API protegees (credits, notifications, comptes, chat). */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {

@@ -32,6 +32,11 @@ public class EbankService {
         return accountRepository.findAll();
     }
 
+    /** Comptes d'un client (usage REST seulement, non expose au modele de langage). */
+    public List<BankAccount> getAccountsOfCustomer(long customerId) {
+        return accountRepository.findByCustomerId(customerId);
+    }
+
     @McpTool(description="Get Bank Account by ID")
     public BankAccount getBankAccountById(@McpToolParam(description = "The Bank Account Id") String id){
         BankAccount bankAccount = accountRepository.findById(id)

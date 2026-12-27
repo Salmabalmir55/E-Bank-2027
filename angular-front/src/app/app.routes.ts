@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import {Accounts} from './accounts/accounts';
+import {MyAccounts} from './accounts/my-accounts';
 import {BotUi} from './bot-ui/bot-ui';
 import {CreditNew} from './credits/credit-new';
 import {CreditMine} from './credits/credit-mine';
@@ -12,6 +13,7 @@ import {roleGuard} from './auth/role-guard';
 
 export const routes: Routes = [
   {path : "accounts", component : Accounts, canActivate: [roleGuard], data: {role: 'ADVISOR'}},
+  {path : "my-accounts", component : MyAccounts, canActivate: [roleGuard], data: {role: 'CLIENT'}},
   {path : "bot", component : BotUi, canActivate: [roleGuard], data: {role: 'ADVISOR'}},
   {path : "credits/new", component : CreditNew, canActivate: [roleGuard], data: {role: 'CLIENT'}},
   {path : "credits/mine", component : CreditMine, canActivate: [roleGuard], data: {role: 'CLIENT'}},

@@ -3,6 +3,10 @@
     "target": "http://localhost:9999",
     "secure": false
   },
+  "/CUSTOMER-SERVICE/**": {
+    "target": "http://localhost:9999",
+    "secure": false
+  },
   "/CREDIT-SERVICE/**": {
     "target": "http://localhost:9999",
     "secure": false

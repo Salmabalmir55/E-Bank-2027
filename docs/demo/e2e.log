@@ -1,0 +1,27 @@
+OK    code de liaison genere par le client
+OK    session MCP ouverte avec la cle de service
+OK    liaison du chat Telegram
+OK    preparation sans creation
+OK    aucune demande creee avant le 'oui'
+OK    confirmation: reference recue
+OK    depot REST: 201 et statut PENDING
+OK    canal ANGULAR
+OK    montant trop bas refuse
+OK    duree trop courte refusee
+OK    les deux demandes sont chez le client
+OK    canal TELEGRAM conserve
+OK    suivi MCP (extension)
+OK    le conseiller voit les deux demandes
+OK    decision sans motif refusee (400)
+OK    decision avec motif: ACCEPTED
+OK    decision definitive (409 au second essai)
+OK    notification recue apres la decision
+OK    une seule notification pour cette demande
+OK    sans jeton: 401
+OK    un autre client ne lit pas la demande (403/404)
+OK    client: tableau de bord interdit (403)
+OK    conseiller: depot interdit (403)
+OK    MCP sans cle refuse
+OK    tableau de bord conseiller accessible
+
+SUCCES: 0 echec(s)
