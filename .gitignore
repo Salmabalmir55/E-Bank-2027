@@ -41,3 +41,6 @@ node_modules/
 ### Donnees locales H2 ###
 **/data/
 docs/demo/video/*.mp4
+docs/demo/video/*.webm
+docs/demo/video/realtime/rec/
+docs/demo/video/realtime/tg_state.json

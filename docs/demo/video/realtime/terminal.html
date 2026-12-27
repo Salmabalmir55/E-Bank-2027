@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>Terminal</title>
+<style>
+ html,body{margin:0;height:100%;background:#0c0c0c;color:#e6e6e6;font:20px Consolas,monospace}
+ #bar{background:#2b2b2b;padding:8px 16px;color:#ccc;font-size:17px}
+ #t{padding:14px 20px;white-space:pre-wrap;line-height:26px;height:calc(100% - 80px);overflow:hidden}
+ .p{color:#7fdc7f}.c{color:#6ab7ff}.e{color:#f08080}
+ #cur{display:inline-block;width:11px;height:22px;background:#e6e6e6;vertical-align:text-bottom;animation:b 1s steps(1) infinite}
+ @keyframes b{50%{opacity:0}}
+ #img{position:fixed;inset:0;background:#0c0c0c;display:none;align-items:center;justify-content:center}
+ #img img{max-height:96%;max-width:96%}
+</style>
+<div id="bar">Terminal PowerShell - E-Bank</div><div id="t"></div><div id="img"><img id="im"></div>
+<script>
+const t=document.getElementById('t');
+function line(html){t.insertAdjacentHTML('beforeend',html+'\n');t.scrollTop=t.scrollHeight}
+function esc(s){return s.replace(/[&<]/g,c=>c=='&'?'&amp;':'&lt;')}
+window.clear=()=>{t.innerHTML=''};
+window.showImg=f=>{im.src='/img?f='+f;img.style.display='flex'};window.hideImg=()=>{img.style.display='none'};
+// Tape la commande caractere par caractere, puis execute l'operation reelle et affiche sa sortie.
+window.runCmd=async(shown,args)=>{
+  const id='l'+Math.random().toString(36).slice(2);
+  t.insertAdjacentHTML('beforeend','<span class="p">PS&gt; </span><span id="'+id+'"></span><span id="cur"></span>');
+  const sp=document.getElementById(id);
+  for(const ch of shown){sp.textContent+=ch;await new Promise(r=>setTimeout(r,70+Math.random()*60))}
+  await new Promise(r=>setTimeout(r,500));
+  document.getElementById('cur').remove();t.insertAdjacentHTML('beforeend','\n');
+  const r=await fetch('/run?a='+encodeURIComponent(JSON.stringify(args)));const txt=(await r.text()).trimEnd();
+  for(const l of txt.split('\n')){line(l.startsWith('[erreur]')?'<span class="e">'+esc(l)+'</span>':l.startsWith('[')?'<span class="c">'+esc(l)+'</span>':esc(l));await new Promise(r=>setTimeout(r,120))}
+  line('');
+};
+window.say=s=>line('<span class="c"># '+esc(s)+'</span>');
+</script>
